@@ -5409,7 +5409,7 @@ abrirSolicitud=function(tipo){
     <!-- Agenda Semanal -->
     <div id="planCoordAgenda" class="plan-coord-panel" style="display:block">
       <div class="plan-kpi-row" id="planKpiRow">
-        <div class="plan-kpi"><div class="plan-kpi-val navy" id="planKpiTotal">—</div><div class="plan-kpi-lbl">OTs Semana</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val navy" id="planKpiTotal">—</div><div class="plan-kpi-lbl">OTs Abiertas</div></div>
         <div class="plan-kpi"><div class="plan-kpi-val green" id="planKpiEjec">—</div><div class="plan-kpi-lbl">Ejecutadas</div></div>
         <div class="plan-kpi"><div class="plan-kpi-val blue" id="planKpiProg">—</div><div class="plan-kpi-lbl">Programadas</div></div>
         <div class="plan-kpi"><div class="plan-kpi-val amber" id="planKpiPend">—</div><div class="plan-kpi-lbl">Pendientes</div></div>
@@ -6076,24 +6076,24 @@ function planAdminTab(el,panelId){
 
 /* KPIs */
 function planRenderKpis(){
-  var total=0,ejec=0,prog=0,pend=0,venc=0;
+  var abiertas=0,ejec=0,prog=0,pend=0,venc=0;
   var hoy=new Date();
   var allItems=planGetAllItems();
   allItems.forEach(function(ot){
     var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
-    total++;
     if(estado==='ejecutada'||estado==='cerrada')ejec++;
-    else if(estado==='abierta'||estado==='programada')prog++;
-    else if(estado==='pendiente')pend++;
-    if(estado==='abierta'||estado==='programada'){
+    else if(estado==='abierta'||estado==='programada'){
+      abiertas++;prog++;
       var fp=ot.Fecha_Programada||ot.FechaProgramada;
       if(fp){
         var fd=new Date(fp);
         if(fd<hoy&&(hoy-fd)>86400000)venc++;
       }
     }
+    else if(estado==='pendiente'){abiertas++;pend++;}
+    else{abiertas++;} /* OTs sin estado definido se consideran abiertas */
   });
-  document.getElementById('planKpiTotal').textContent=total;
+  document.getElementById('planKpiTotal').textContent=abiertas;
   document.getElementById('planKpiEjec').textContent=ejec;
   document.getElementById('planKpiProg').textContent=prog;
   document.getElementById('planKpiPend').textContent=pend;
