@@ -1498,15 +1498,9 @@ function onOTChange(){
   if(!otId){selEq.innerHTML='<option value="">Primero selecciona una OT</option>';selEq.disabled=true;return;}
   selEq.innerHTML='<option value="">Cargando equipos...</option>';selEq.disabled=true;
   var ot=null;for(var i=0;i<otsCache.length;i++){if(String(otsCache[i].fields.id)===String(otId)){ot=otsCache[i];break;}}
-  var debugClienteId=ot?ot.fields.ClienteLookupId:'';
-  var debugSucursalId=ot?ot.fields.SucursalLookupId:'';
-  var debugUrl=CONSULTA_URL+'?accion=listar_equipos&otId='+otId+'&clienteId='+debugClienteId+'&sucursalId='+debugSucursalId;
-  console.log('DEBUG onOTChange — OT fields:',JSON.stringify(ot?ot.fields:{},null,2));
-  console.log('DEBUG onOTChange — URL:',debugUrl);
-  fetch(debugUrl)
+  fetch(CONSULTA_URL+'?accion=listar_equipos&otId='+otId+'&clienteId='+(ot?ot.fields.ClienteLookupId:'')+'&sucursalId='+(ot?ot.fields.SucursalLookupId:''))
   .then(function(r){return r.json();})
   .then(function(data){
-    console.log('DEBUG onOTChange — equipos recibidos:',data.length,JSON.stringify(data.slice(0,2)));
     equiposCache=data;
     if(!data.length){selEq.innerHTML='<option value="">Sin equipos en esta OT</option>';return;}
     selEq.innerHTML='<option value="">Selecciona un equipo</option>';
@@ -7177,6 +7171,21 @@ function planCerrarModal(){
   document.getElementById('planModalNuevo').style.display='none';
   planSolicitudAprobandoId=null;
   window.planUltimaEstimacion=0;
+  planResetModal();
+}
+function planResetModal(){
+  var c=document.getElementById('planModalCliente');if(c)c.selectedIndex=0;
+  var s=document.getElementById('planModalSucursal');if(s)s.innerHTML='<option value="">— Seleccionar —</option>';
+  var eq=document.getElementById('planModalEquiposCont');if(eq)eq.innerHTML='<div style="text-align:center;padding:16px;color:var(--text-muted);font-size:13px">Selecciona cliente y sucursal</div>';
+  var eqc=document.getElementById('planModalEquiposCount');if(eqc)eqc.textContent='0 equipo(s) seleccionado(s)';
+  planEquiposSeleccionados=[];
+  var t=document.getElementById('planModalTipo');if(t)t.selectedIndex=0;
+  var p=document.getElementById('planModalPrioridad');if(p)p.selectedIndex=0;
+  var f=document.getElementById('planModalFacturable');if(f)f.selectedIndex=0;
+  var d=document.getElementById('planModalFecha');if(d)d.value='';
+  var h=document.getElementById('planModalHora');if(h)h.value='08:00';
+  var desc=document.getElementById('planModalDesc');if(desc)desc.value='';
+  var est=document.getElementById('planModalEstRows');if(est)est.innerHTML='<div class="plan-est-row"><span>Seleccione tipo y equipo</span><span>—</span></div>';
 }
 
 /* Create work (Coordinadora: programs directly via CREATE_OT) */
