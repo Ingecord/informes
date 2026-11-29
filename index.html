@@ -5464,7 +5464,10 @@ abrirSolicitud=function(tipo){
       <div id="planAlerts"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:0 8px 4px">
         <div id="planDataInfo" style="font-size:11px;color:var(--text-muted);font-style:italic"></div>
-        <button id="planBtnRefrescar" onclick="planRefrescarConFeedback()" style="background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;font-size:11px;cursor:pointer;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px" title="Recargar datos">🔄 Refrescar</button>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button onclick="planAbrirModal()" style="background:var(--teal);border:none;border-radius:var(--radius-sm);padding:4px 12px;font-size:11px;cursor:pointer;color:white;font-family:inherit;display:flex;align-items:center;gap:4px;font-weight:600">＋ Nuevo Trabajo</button>
+          <button id="planBtnRefrescar" onclick="planRefrescarConFeedback()" style="background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;font-size:11px;cursor:pointer;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px" title="Recargar datos">🔄 Refrescar</button>
+        </div>
       </div>
 
       <div class="plan-section-box">
