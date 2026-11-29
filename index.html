@@ -478,7 +478,7 @@ textarea{min-height:90px;resize:vertical}
 .plan-week-nav{display:flex;align-items:center;gap:10px;padding:12px 16px}
 .plan-week-nav button{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;cursor:pointer;font-size:12px;font-family:inherit;color:var(--text)}
 .plan-week-nav span{font-size:13px;font-weight:600;color:var(--text)}
-.plan-cal-grid{display:grid;grid-template-columns:100px repeat(6,1fr);font-size:11px;border-top:1px solid var(--border-light)}
+.plan-cal-grid{display:grid;grid-template-columns:100px repeat(7,1fr);font-size:11px;border-top:1px solid var(--border-light)}
 .plan-cal-header{padding:8px 6px;text-align:center;font-weight:700;color:var(--text-muted);text-transform:uppercase;background:var(--surface);border-bottom:1px solid var(--border-light);border-right:1px solid var(--border-light)}
 .plan-cal-tech{padding:10px 8px;font-weight:600;font-size:12px;border-bottom:1px solid var(--border-light);border-right:1px solid var(--border-light);display:flex;align-items:center;gap:6px}
 .plan-cal-cell{padding:4px;min-height:60px;border-bottom:1px solid var(--border-light);border-right:1px solid var(--border-light);position:relative}
@@ -588,7 +588,7 @@ textarea{min-height:90px;resize:vertical}
 .plan-coord-panel{display:none}
 .plan-admin-panel{display:none}
 #planModalNuevo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;justify-content:center;align-items:center;padding:20px}
-@media(max-width:700px){.plan-kpi-row{grid-template-columns:repeat(3,1fr)}.plan-cal-grid{font-size:10px}.plan-cal-grid{grid-template-columns:70px repeat(6,1fr)}.plan-form-row,.plan-form-row-3{grid-template-columns:1fr}.plan-dash-grid{grid-template-columns:1fr}.plan-dash-kpi-row{grid-template-columns:repeat(2,1fr)}.plan-month-grid{font-size:9px}.plan-month-day{min-height:55px}.plan-month-item{font-size:8px}.plan-month-legend{gap:8px;font-size:10px}.plan-month-nav{flex-wrap:wrap}}
+@media(max-width:700px){.plan-kpi-row{grid-template-columns:repeat(3,1fr)}.plan-cal-grid{font-size:10px}.plan-cal-grid{grid-template-columns:70px repeat(7,1fr)}.plan-form-row,.plan-form-row-3{grid-template-columns:1fr}.plan-dash-grid{grid-template-columns:1fr}.plan-dash-kpi-row{grid-template-columns:repeat(2,1fr)}.plan-month-grid{font-size:9px}.plan-month-day{min-height:55px}.plan-month-item{font-size:8px}.plan-month-legend{gap:8px;font-size:10px}.plan-month-nav{flex-wrap:wrap}}
 
 </style>
 </head>
@@ -5409,24 +5409,23 @@ abrirSolicitud=function(tipo){
 
     <!-- Agenda Semanal -->
     <div id="planCoordAgenda" class="plan-coord-panel" style="display:block">
-      <div class="plan-kpi-row" id="planKpiRow">
-        <div class="plan-kpi"><div class="plan-kpi-val navy" id="planKpiTotal">—</div><div class="plan-kpi-lbl">OTs Abiertas</div></div>
-        <div class="plan-kpi"><div class="plan-kpi-val green" id="planKpiEjec">—</div><div class="plan-kpi-lbl">Ejecutadas</div></div>
-        <div class="plan-kpi"><div class="plan-kpi-val blue" id="planKpiProg">—</div><div class="plan-kpi-lbl">Programadas</div></div>
-        <div class="plan-kpi"><div class="plan-kpi-val amber" id="planKpiPend">—</div><div class="plan-kpi-lbl">Pendientes</div></div>
-        <div class="plan-kpi"><div class="plan-kpi-val red" id="planKpiVenc">—</div><div class="plan-kpi-lbl">Vencidas</div></div>
+      <div class="plan-kpi-row" id="planKpiRowSemanal">
+        <div class="plan-kpi"><div class="plan-kpi-val navy" id="planKpiSemTotal">—</div><div class="plan-kpi-lbl">OTs Semana</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val green" id="planKpiSemEjec">—</div><div class="plan-kpi-lbl">Ejecutadas</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val blue" id="planKpiSemProg">—</div><div class="plan-kpi-lbl">Programadas</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val amber" id="planKpiSemPend">—</div><div class="plan-kpi-lbl">Pendientes</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val red" id="planKpiSemVenc">—</div><div class="plan-kpi-lbl">Vencidas</div></div>
       </div>
 
       <div id="planAlerts"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:0 8px 4px">
         <div id="planDataInfo" style="font-size:11px;color:var(--text-muted);font-style:italic"></div>
-        <button onclick="planCargarDatos()" style="background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;font-size:11px;cursor:pointer;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px" title="Recargar datos">🔄 Refrescar</button>
+        <button id="planBtnRefrescar" onclick="planRefrescarConFeedback()" style="background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;font-size:11px;cursor:pointer;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px" title="Recargar datos">🔄 Refrescar</button>
       </div>
 
       <div class="plan-section-box">
         <div class="plan-section-header">
           <div class="plan-section-title">📅 Calendario Semanal</div>
-          <button class="plan-btn-new" onclick="planAbrirModal()">+ Nuevo Trabajo</button>
         </div>
         <div class="plan-week-nav">
           <button onclick="planCambiarSemana(-1)">&#8592; Anterior</button>
@@ -5442,6 +5441,7 @@ abrirSolicitud=function(tipo){
             <div class="plan-cal-header">JUE</div>
             <div class="plan-cal-header">VIE</div>
             <div class="plan-cal-header">SÁB</div>
+            <div class="plan-cal-header">DOM</div>
           </div>
         </div>
       </div>
@@ -5465,6 +5465,13 @@ abrirSolicitud=function(tipo){
 
     <!-- Todas las OTs -->
     <div id="planCoordTodas" class="plan-coord-panel">
+      <div class="plan-kpi-row" id="planKpiRowTotal">
+        <div class="plan-kpi"><div class="plan-kpi-val navy" id="planKpiTotal">—</div><div class="plan-kpi-lbl">OTs Abiertas</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val green" id="planKpiEjec">—</div><div class="plan-kpi-lbl">Ejecutadas</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val blue" id="planKpiProg">—</div><div class="plan-kpi-lbl">Programadas</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val amber" id="planKpiPend">—</div><div class="plan-kpi-lbl">Pendientes</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val red" id="planKpiVenc">—</div><div class="plan-kpi-lbl">Vencidas</div></div>
+      </div>
       <div class="plan-toolbar">
         <input class="plan-search-box" placeholder="Buscar OT, cliente..." id="planSearchOT" oninput="planFiltrarOTs()">
         <button class="plan-filter-chip active" onclick="planFiltroChip(this,'todas')">Todas</button>
@@ -6179,29 +6186,34 @@ function planAdminTab(el,panelId){
 
 /* KPIs */
 function planRenderKpis(){
+  /* KPIs SEMANALES para Agenda Semanal */
+  var dates=planGetWeekDates();
+  var dStart=new Date(dates[0]);dStart.setHours(0,0,0,0);
+  var dEnd=new Date(dates[6]);dEnd.setHours(23,59,59,999);
   var abiertas=0,ejec=0,prog=0,pend=0,venc=0;
   var hoy=new Date();
   var allItems=planGetAllItems();
   allItems.forEach(function(ot){
+    var fp=ot.Fecha_Programada||ot.FechaProgramada;
+    if(!fp)return;
+    var fd=new Date(fp);
+    if(fd<dStart||fd>dEnd)return; /* solo items de esta semana */
     var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
     if(estado==='ejecutada'||estado==='cerrada')ejec++;
     else if(estado==='abierta'||estado==='programada'){
       abiertas++;prog++;
-      var fp=ot.Fecha_Programada||ot.FechaProgramada;
-      if(fp){
-        var fd=new Date(fp);
-        if(fd<hoy&&(hoy-fd)>86400000)venc++;
-      }
+      if(fd<hoy&&(hoy-fd)>86400000)venc++;
     }
     else if(estado==='pendiente'){abiertas++;pend++;}
-    else{abiertas++;} /* OTs sin estado definido se consideran abiertas */
+    else{abiertas++;}
   });
-  document.getElementById('planKpiTotal').textContent=abiertas;
-  document.getElementById('planKpiEjec').textContent=ejec;
-  document.getElementById('planKpiProg').textContent=prog;
-  document.getElementById('planKpiPend').textContent=pend;
-  document.getElementById('planKpiVenc').textContent=venc;
-  document.getElementById('planVencCount').textContent=venc;
+  var el=function(id){return document.getElementById(id)};
+  if(el('planKpiSemTotal'))el('planKpiSemTotal').textContent=abiertas;
+  if(el('planKpiSemEjec'))el('planKpiSemEjec').textContent=ejec;
+  if(el('planKpiSemProg'))el('planKpiSemProg').textContent=prog;
+  if(el('planKpiSemPend'))el('planKpiSemPend').textContent=pend;
+  if(el('planKpiSemVenc'))el('planKpiSemVenc').textContent=venc;
+  if(el('planVencCount'))el('planVencCount').textContent=venc;
 
   /* Alerts */
   var alertHtml='';
@@ -6211,7 +6223,42 @@ function planRenderKpis(){
   if(pend>0){
     alertHtml+='<div class="plan-alert-bar yellow">📋 '+pend+' solicitud'+(pend>1?'es':'')+' pendiente'+(pend>1?'s':'')+' de aprobación</div>';
   }
-  document.getElementById('planAlerts').innerHTML=alertHtml;
+  if(el('planAlerts'))el('planAlerts').innerHTML=alertHtml;
+
+  /* KPIs TOTALES — se renderizan en la vista "Todas las OTs" */
+  planRenderKpisTotales();
+}
+
+function planRenderKpisTotales(){
+  var abiertas=0,ejec=0,prog=0,pend=0,venc=0;
+  var hoy=new Date();
+  var allItems=planGetAllItems();
+  allItems.forEach(function(ot){
+    var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
+    if(estado==='ejecutada'||estado==='cerrada')ejec++;
+    else if(estado==='abierta'||estado==='programada'){
+      abiertas++;prog++;
+      var fp=ot.Fecha_Programada||ot.FechaProgramada;
+      if(fp){var fd=new Date(fp);if(fd<hoy&&(hoy-fd)>86400000)venc++;}
+    }
+    else if(estado==='pendiente'){abiertas++;pend++;}
+    else{abiertas++;}
+  });
+  var el=function(id){return document.getElementById(id)};
+  if(el('planKpiTotal'))el('planKpiTotal').textContent=abiertas;
+  if(el('planKpiEjec'))el('planKpiEjec').textContent=ejec;
+  if(el('planKpiProg'))el('planKpiProg').textContent=prog;
+  if(el('planKpiPend'))el('planKpiPend').textContent=pend;
+  if(el('planKpiVenc'))el('planKpiVenc').textContent=venc;
+}
+
+function planRefrescarConFeedback(){
+  var btn=document.getElementById('planBtnRefrescar');
+  if(btn){btn.disabled=true;btn.innerHTML='⏳ Cargando…';}
+  planCargarDatos();
+  setTimeout(function(){
+    if(btn){btn.disabled=false;btn.innerHTML='🔄 Refrescar';}
+  },2000);
 }
 
 /* Calendar */
@@ -6221,7 +6268,7 @@ function planGetWeekDates(){
   var lunes=new Date(hoy);
   lunes.setDate(hoy.getDate()-(dia-1)+(planWeekOffset*7));
   var dates=[];
-  for(var i=0;i<6;i++){
+  for(var i=0;i<7;i++){
     var d=new Date(lunes);
     d.setDate(lunes.getDate()+i);
     dates.push(d);
@@ -6694,6 +6741,7 @@ function planVerDetalle(itemId){
   var item=null;
   planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
   if(!item){alert('No se encontró el item.');return;}
+  var otNum=item.OT_Numero||item.OT||item.Title||'';
   var titulo=item._mergedTitle||item.Title||item.Titulo||item.OT_Numero||item.OT||'—';
   document.getElementById('planDetalleTitle').textContent=titulo;
   var estado=(item.Estado_OT||item.Estado||'—');
@@ -6702,6 +6750,7 @@ function planVerDetalle(itemId){
   var reprog=parseInt(item.VecesReprogramado||0);
   var src=item._mergedTitle?'OT + Programación':(item._source==='trabajo'?'Programación':'OT');
   var rows=[
+    ['# OT','<strong>'+otNum+'</strong>'],
     ['Tipo',item.Tipo_OT||item.TipoTrabajo||'—'],
     ['Cliente',item.Cliente||'—'],
     ['Sucursal',item.Sucursal||'—'],
@@ -6730,10 +6779,44 @@ function planVerDetalle(itemId){
     accHtml+='<button class="plan-btn primary" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planAbrirReprog(\''+itemId+'\')" style="font-size:12px">🔄 Reprogramar</button>';
   }
   if(estadoLower!=='cerrada'&&estadoLower!=='cancelada'){
-    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planAbrirModal()" style="font-size:12px">+ Nuevo Trabajo</button>';
+    /* Editar OT — navega al módulo OT */
+    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planIrAEditarOT(\''+itemId+'\')" style="font-size:12px">✏️ Editar OT</button>';
+    /* Cerrar OT — navega al módulo OT con flujo de cierre */
+    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planIrACerrarOT(\''+itemId+'\')" style="font-size:12px;color:var(--red-text)">🔒 Cerrar OT</button>';
   }
   document.getElementById('planDetalleAcciones').innerHTML=accHtml;
   document.getElementById('planModalDetalle').style.display='flex';
+}
+
+/* ===== NAVEGACIÓN A MÓDULO OT ===== */
+function planIrAEditarOT(itemId){
+  /* Busca la OT y navega al módulo OT para editarla */
+  var item=null;
+  planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
+  if(!item){alert('No se encontró el item.');return;}
+  /* Construir objeto OT compatible con cotMostrarDetalle */
+  var otObj={};for(var k in item)otObj[k]=item[k];
+  if(!otObj.Title&&otObj.OT)otObj.Title=otObj.OT;
+  if(!otObj.Title&&otObj.OT_Numero)otObj.Title=otObj.OT_Numero;
+  if(item._otId)otObj.id=item._otId;
+  showOnly('screenModuloOTs');
+  setTimeout(function(){cotMostrarDetalle(otObj);},300);
+}
+
+function planIrACerrarOT(itemId){
+  var item=null;
+  planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
+  if(!item){alert('No se encontró el item.');return;}
+  var otObj={};for(var k in item)otObj[k]=item[k];
+  if(!otObj.Title&&otObj.OT)otObj.Title=otObj.OT;
+  if(!otObj.Title&&otObj.OT_Numero)otObj.Title=otObj.OT_Numero;
+  if(item._otId)otObj.id=item._otId;
+  showOnly('screenModuloOTs');
+  setTimeout(function(){
+    cotMostrarDetalle(otObj);
+    /* Disparar cierre después de que cargue el detalle */
+    setTimeout(function(){cotCerrarOT();},500);
+  },300);
 }
 
 /* ===== REPROGRAMACIÓN ===== */
@@ -6832,10 +6915,10 @@ function planEjecutarReprog(){
 function planRenderCalendario(){
   var dates=planGetWeekDates();
   var meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-  var label=dates[0].getDate()+' — '+dates[5].getDate()+' '+meses[dates[0].getMonth()]+' '+dates[0].getFullYear();
+  var label=dates[0].getDate()+' — '+dates[6].getDate()+' '+meses[dates[0].getMonth()]+' '+dates[0].getFullYear();
   document.getElementById('planWeekLabel').textContent=label;
 
-  var diasSemana=['LUN','MAR','MIÉ','JUE','VIE','SÁB'];
+  var diasSemana=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'];
   var html='<div class="plan-cal-header"></div>';
   dates.forEach(function(d,i){
     html+='<div class="plan-cal-header">'+diasSemana[i]+'<br><span style="font-size:14px;font-weight:800">'+d.getDate()+'</span></div>';
@@ -6872,8 +6955,10 @@ function planRenderCalendario(){
         if(fd.getFullYear()===d.getFullYear()&&fd.getMonth()===d.getMonth()&&fd.getDate()===d.getDate()){
           var tipo=planGetTipoBadge(ot.Tipo_OT||ot.Tipo||'');
           var cliente=ot.Cliente||'';
-          if(cliente.length>20)cliente=cliente.substring(0,18)+'…';
-          html+='<div class="plan-cal-item '+tipo+'" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer" title="'+(ot.Title||ot.Titulo||'')+' — '+(ot.Tecnico_Principal||ot.Tecnico||'')+'">'+cliente+'</div>';
+          var sucursal=ot.Sucursal||'';
+          var celTxt=sucursal?(cliente+' - '+sucursal):cliente;
+          if(celTxt.length>25)celTxt=celTxt.substring(0,23)+'…';
+          html+='<div class="plan-cal-item '+tipo+'" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer" title="'+(ot.Title||ot.Titulo||'')+' — '+(ot.Tecnico_Principal||ot.Tecnico||'')+'">'+celTxt+'</div>';
         }
       });
       html+='</div>';
@@ -7274,7 +7359,9 @@ function planRenderDaily(){
 
       html+='<div class="plan-daily-task" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer'+(estado==='en curso'||estado==='en_curso'?';background:#f0fdf4':'')+'">';
       html+='<span class="plan-daily-task-time">'+horaTxt+'</span>';
-      html+='<span class="plan-daily-task-client">'+(ot.Cliente||'—')+reprogTag+reprogBtn+'</span>';
+      var _cli=ot.Cliente||'—';var _suc=ot.Sucursal||'';
+      var _cliSuc=_suc?(_cli+' - '+_suc):_cli;
+      html+='<span class="plan-daily-task-client">'+_cliSuc+reprogTag+reprogBtn+'</span>';
       html+='<span class="plan-daily-task-type">'+(tipoIcon[tipo]||'🔧')+' '+(tipoNombres[tipo]||tipo)+' · <span class="plan-badge '+tipoBadge+'">'+tipo+'</span> · '+estadoHtml+'</span>';
       html+='</div>';
     });
