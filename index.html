@@ -5404,6 +5404,7 @@ abrirSolicitud=function(tipo){
       <button class="plan-tab" onclick="planCoordTab(this,'planCoordVencidas')">🚨 OTs Vencidas</button>
       <button class="plan-tab" onclick="planCoordTab(this,'planCoordTodas')">📋 Todas las OTs</button>
       <button class="plan-tab" onclick="planCoordTab(this,'planCoordMensual')">📆 Vista Mensual</button>
+      <button class="plan-tab" onclick="planCoordTab(this,'planCoordInteligente')">🧠 Programación</button>
     </div>
 
     <!-- Agenda Semanal -->
@@ -5519,6 +5520,34 @@ abrirSolicitud=function(tipo){
           <div class="plan-month-grid" id="planMonthGrid"></div>
         </div>
         <div id="planMonthSummary" style="padding:12px 16px;font-size:12px;color:var(--text-muted)"></div>
+      </div>
+    </div>
+
+    <!-- Programación Inteligente -->
+    <div id="planCoordInteligente" class="plan-coord-panel">
+      <div class="plan-section-box" style="padding:20px">
+        <h3 style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:8px">🧠 Programación Inteligente</h3>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px">Próximos mantenimientos preventivos ordenados por urgencia. Las fechas respetan las ventanas de acceso de cada sucursal.</p>
+
+        <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:6px">
+            <label style="font-size:12px;font-weight:600;color:var(--text)">Meses a proyectar:</label>
+            <select id="planIntMeses" onchange="planRenderInteligente()" style="padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px">
+              <option value="1">1 mes</option>
+              <option value="2" selected>2 meses</option>
+              <option value="3">3 meses</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <label style="font-size:12px;font-weight:600;color:var(--text)">Filtrar cliente:</label>
+            <select id="planIntCliente" onchange="planRenderInteligente()" style="padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;max-width:200px">
+              <option value="todos">Todos</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="planIntResumen" style="margin-bottom:16px"></div>
+        <div id="planIntLista"></div>
       </div>
     </div>
   </div>
@@ -5859,6 +5888,7 @@ var planTecnicosMap={}; /* ID → nombre, se llena al cargar datos */
 var planWeekOffset=0;
 var planMonthOffset=0;
 var planEquiposCache=[];
+var planSucAccesoMap={}; /* id_sucursal → {dias,horario,notas} */
 var planFiltroEstado='todas';
 var planFiltroSolEstado='todas';
 
@@ -6005,6 +6035,8 @@ function planCargarDatos(){
     if(!Array.isArray(eqRaw))eqRaw=eqRaw.value||eqRaw.results||eqRaw.data||[];
     if(!Array.isArray(eqRaw))eqRaw=[];
     planEquiposCache=planNorm(eqRaw);
+    /* Construir mapa de restricciones de acceso por sucursal */
+    planBuildSucAccesoMap();
     /* Construir mapa de técnicos ID→nombre y resolver en OTs */
     var tecColors=['#3b82f6','#f59e0b','#8b5cf6','#10b981','#ef4444','#6366f1','#ec4899','#14b8a6'];
     planTecnicosMap={};planTecnicos=[];planTecColores={};
@@ -6065,6 +6097,7 @@ function planRenderAll(){
   planRenderDashboard();
   planRenderSolicitudes();
   planRenderMensual();
+  planRenderInteligente();
   planPoblarSelectClientes();
   /* Indicador de datos cargados */
   var info=document.getElementById('planDataInfo');
@@ -6162,6 +6195,50 @@ function planCambiarMes(dir){
   planRenderMensual();
 }
 
+function planBuildSucAccesoMap(){
+  /* Construye mapa sucursal ID → restricciones de acceso */
+  planSucAccesoMap={};
+  planSucursalesCache.forEach(function(s){
+    var id=String(s.id||s.Id||s.ID||'');
+    if(!id)return;
+    planSucAccesoMap[id]={
+      dias:s.DiasPermitidos||s.Dias_Permitidos||'TODOS',
+      horario:s.HorarioAcceso||s.Horario_Acceso||s.HorarioDeAcceso||'TODO',
+      notas:s.RestriccionNotas||s.Restriccion_Notas||s.RestriccionesNotas||'',
+      nombre:s.Title||''
+    };
+  });
+}
+
+function planDiaPermitido(fecha,sucursalId){
+  /* Verifica si una fecha cae en un día permitido para la sucursal.
+     Retorna true si está permitido, false si no. */
+  var acceso=planSucAccesoMap[String(sucursalId)];
+  if(!acceso||!acceso.dias||acceso.dias==='TODOS')return true;
+  var dow=fecha.getDay();/* 0=dom,1=lun,...,6=sab */
+  if(acceso.dias==='LUN-VIE')return dow>=1&&dow<=5;
+  if(acceso.dias==='SAB-DOM')return dow===0||dow===6;
+  /* Personalizado — verificar si hay formato "LUN,MIE,VIE" */
+  var diasMap={'LUN':1,'MAR':2,'MIE':3,'MIÉ':3,'JUE':4,'VIE':5,'SAB':6,'SÁB':6,'DOM':0};
+  var diasStr=acceso.dias.toUpperCase().replace(/\s/g,'');
+  var diasArr=diasStr.split(',');
+  var permitidos=[];
+  diasArr.forEach(function(d){if(diasMap[d]!==undefined)permitidos.push(diasMap[d]);});
+  if(permitidos.length===0)return true;/* No reconocido, permitir */
+  return permitidos.indexOf(dow)!==-1;
+}
+
+function planSiguienteDiaPermitido(fecha,sucursalId){
+  /* Dada una fecha base, busca el siguiente día que la sucursal permita.
+     Máximo 14 días de búsqueda para no caer en loop infinito. */
+  var d=new Date(fecha);
+  for(var i=0;i<14;i++){
+    if(planDiaPermitido(d,sucursalId))return d;
+    d.setDate(d.getDate()+1);
+  }
+  return new Date(fecha);/* Fallback: fecha original si no encuentra */
+}
+
 function planGenerarProyecciones(anio,mes){
   /* Genera trabajos proyectados desde equipos con periodicidad.
      Para cada equipo con Periodicidad != 'Segun Demanda' y que tiene Proxima_Fecha,
@@ -6194,10 +6271,14 @@ function planGenerarProyecciones(anio,mes){
       prox.setMonth(prox.getMonth()+mesesP);
       iteraciones++;
     }
+    /* Ajustar fecha a día permitido por la sucursal */
+    var sucId=String(eq.SucursalIDLookupId||eq.SucursalLookupId||eq.SucursalId||'');
+    prox=planSiguienteDiaPermitido(prox,sucId);
     /* Verificar si cae en el mes solicitado */
     if(prox>=mesInicio&&prox<=mesFin){
       var clienteNombre=eq.Cliente||eq.ClienteNombre||'';
       var sucursalNombre=eq.Sucursal||eq.SucursalNombre||eq.Ubicacion||'';
+      var acceso=planSucAccesoMap[sucId]||{};
       proyecciones.push({
         _projected:true,
         _source:'proyeccion',
@@ -6205,12 +6286,19 @@ function planGenerarProyecciones(anio,mes){
         Tipo_OT:'Mantenimiento_Preventivo',
         Cliente:clienteNombre,
         Sucursal:sucursalNombre,
-        Equipo:eq.Tipo||eq.TipoEquipo||'Equipo',
+        Equipo:eq.Title||eq.Tipo||eq.TipoEquipo||'Equipo',
         Marca:eq.Marca||'',
         Periodicidad:eq.Periodicidad,
         Estado_OT:'Proyectado',
         OT_Numero:'—',
-        _equipoId:eq.id||eq.Id||''
+        _equipoId:eq.id||eq.Id||'',
+        _sucursalId:sucId,
+        _accesoDias:acceso.dias||'TODOS',
+        _accesoHorario:acceso.horario||'TODO',
+        _accesoNotas:acceso.notas||'',
+        _ultimaEjec:ultStr||'',
+        _tipoEquipo:eq.TipoEquipo||eq.Tipo||'',
+        _capacidad:eq.Capacidad||''
       });
     }
   });
@@ -6338,6 +6426,221 @@ function planRenderMensual(){
   /* Summary */
   if(summary){
     summary.innerHTML='📊 <strong>'+totalReales+'</strong> trabajos programados · <strong>'+totalProyectados+'</strong> trabajos proyectados (periodicidad) · <strong>'+(totalReales+totalProyectados)+'</strong> total en '+meses[mes];
+  }
+}
+
+/* ===== PROGRAMACIÓN INTELIGENTE ===== */
+function planRenderInteligente(){
+  var lista=document.getElementById('planIntLista');
+  var resumen=document.getElementById('planIntResumen');
+  if(!lista)return;
+
+  /* Poblar select de clientes si está vacío */
+  var selCli=document.getElementById('planIntCliente');
+  if(selCli&&selCli.options.length<=1){
+    var cliSet={};
+    planEquiposCache.forEach(function(eq){
+      var c=eq.Cliente||eq.ClienteNombre||'';if(c)cliSet[c]=1;
+    });
+    Object.keys(cliSet).sort().forEach(function(c){
+      var opt=document.createElement('option');opt.value=c;opt.textContent=c;
+      selCli.appendChild(opt);
+    });
+  }
+
+  var mesesProyectar=parseInt((document.getElementById('planIntMeses')||{}).value||'2');
+  var filtroCliente=(selCli||{}).value||'todos';
+  var hoy=new Date();
+  var todasProyecciones=[];
+
+  /* Generar proyecciones para los próximos N meses */
+  for(var m=0;m<mesesProyectar;m++){
+    var anio=hoy.getFullYear();
+    var mes=hoy.getMonth()+m;
+    while(mes>11){mes-=12;anio++;}
+    var proy=planGenerarProyecciones(anio,mes);
+    todasProyecciones=todasProyecciones.concat(proy);
+  }
+
+  /* Filtrar por cliente */
+  if(filtroCliente!=='todos'){
+    todasProyecciones=todasProyecciones.filter(function(p){return p.Cliente===filtroCliente;});
+  }
+
+  /* Filtrar solo futuras (hoy o después) */
+  var hoyStr=hoy.toISOString().split('T')[0];
+  todasProyecciones=todasProyecciones.filter(function(p){return p.Fecha_Programada>=hoyStr;});
+
+  /* Deduplicar (mismo equipo+fecha) */
+  var seen={};
+  todasProyecciones=todasProyecciones.filter(function(p){
+    var key=p._equipoId+'|'+p.Fecha_Programada;
+    if(seen[key])return false;
+    seen[key]=true;return true;
+  });
+
+  /* Verificar si ya existe un trabajo programado real para ese equipo en ±7 días */
+  var trabajosReales=planGetAllItems().filter(function(it){return !it._projected;});
+  todasProyecciones.forEach(function(p){
+    var fechaP=new Date(p.Fecha_Programada);
+    p._yaProgram=false;
+    trabajosReales.forEach(function(t){
+      if(!t.Fecha_Programada)return;
+      var fechaT=new Date(t.Fecha_Programada);
+      var diff=Math.abs(fechaP-fechaT)/(1000*60*60*24);
+      /* Verificar si es el mismo cliente+sucursal y tipo preventivo */
+      if(diff<=7&&(t.Cliente||'')===(p.Cliente||'')&&(t.Sucursal||'')===(p.Sucursal||'')){
+        var tipoT=(t.Tipo_OT||'').toLowerCase();
+        if(tipoT.indexOf('preventivo')>-1)p._yaProgram=true;
+      }
+    });
+  });
+
+  /* Calcular urgencia: días desde hoy hasta fecha proyectada */
+  todasProyecciones.forEach(function(p){
+    var fp=new Date(p.Fecha_Programada);
+    p._diasHasta=Math.round((fp-hoy)/(1000*60*60*24));
+    /* Urgencia: vencido<0, urgente 0-7, próximo 8-14, normal 15+ */
+    if(p._diasHasta<0)p._urgencia='vencido';
+    else if(p._diasHasta<=7)p._urgencia='urgente';
+    else if(p._diasHasta<=14)p._urgencia='proximo';
+    else p._urgencia='normal';
+  });
+
+  /* Ordenar por urgencia (vencido primero, luego por fecha) */
+  todasProyecciones.sort(function(a,b){
+    var ord={'vencido':0,'urgente':1,'proximo':2,'normal':3};
+    var diff=(ord[a._urgencia]||3)-(ord[b._urgencia]||3);
+    if(diff!==0)return diff;
+    return (a.Fecha_Programada||'').localeCompare(b.Fecha_Programada||'');
+  });
+
+  /* Resumen */
+  var vencidos=0,urgentes=0,proximos=0,normales=0,yaProgramados=0;
+  todasProyecciones.forEach(function(p){
+    if(p._yaProgram){yaProgramados++;return;}
+    if(p._urgencia==='vencido')vencidos++;
+    else if(p._urgencia==='urgente')urgentes++;
+    else if(p._urgencia==='proximo')proximos++;
+    else normales++;
+  });
+  var totalPendientes=todasProyecciones.length-yaProgramados;
+  resumen.innerHTML=''
+    +'<div style="display:flex;gap:12px;flex-wrap:wrap">'
+    +'<div style="background:var(--red-bg);color:var(--red-text);padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600">🔴 '+vencidos+' vencidos</div>'
+    +'<div style="background:#FFF3E0;color:#E65100;padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600">🟠 '+urgentes+' esta semana</div>'
+    +'<div style="background:var(--amber-bg);color:var(--amber-text);padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600">🟡 '+proximos+' próximos 14 días</div>'
+    +'<div style="background:var(--green-bg);color:var(--green-text);padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600">🟢 '+normales+' programados</div>'
+    +'<div style="background:var(--blue-bg);color:var(--blue-text);padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600">✅ '+yaProgramados+' ya con OT</div>'
+    +'</div>'
+    +'<div style="margin-top:8px;font-size:12px;color:var(--text-muted)">Total: <strong>'+totalPendientes+'</strong> mantenimientos pendientes de programar en los próximos '+mesesProyectar+' mes(es)</div>';
+
+  /* Lista detallada */
+  if(todasProyecciones.length===0){
+    lista.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px">No hay mantenimientos proyectados en este período</div>';
+    return;
+  }
+
+  /* Agrupar por cliente+sucursal para mostrar agrupado */
+  var grupos={};
+  todasProyecciones.forEach(function(p){
+    if(p._yaProgram)return;/* No mostrar los que ya tienen OT */
+    var key=(p.Cliente||'Sin cliente')+' — '+(p.Sucursal||'Sin sucursal');
+    if(!grupos[key])grupos[key]={items:[],acceso:null,sucId:p._sucursalId};
+    grupos[key].items.push(p);
+    if(!grupos[key].acceso&&p._sucursalId){
+      var acc=planSucAccesoMap[p._sucursalId];
+      if(acc)grupos[key].acceso=acc;
+    }
+  });
+
+  var html='';
+  var grupoKeys=Object.keys(grupos).sort();
+  grupoKeys.forEach(function(key){
+    var g=grupos[key];
+    var accInfo='';
+    if(g.acceso){
+      var diasLbl=g.acceso.dias||'TODOS';
+      var horLbl=g.acceso.horario||'TODO';
+      if(diasLbl!=='TODOS'||horLbl!=='TODO'){
+        accInfo='<span style="font-size:11px;background:var(--blue-bg);color:var(--blue-text);padding:2px 8px;border-radius:10px;margin-left:8px">🕐 '+diasLbl+' · '+horLbl+'</span>';
+      }
+      if(g.acceso.notas){
+        accInfo+='<span style="font-size:11px;background:var(--amber-bg);color:var(--amber-text);padding:2px 8px;border-radius:10px;margin-left:4px" title="'+g.acceso.notas+'">⚠ Restricción</span>';
+      }
+    }
+    html+='<div style="margin-bottom:16px">';
+    html+='<div style="font-size:13px;font-weight:700;color:var(--text);padding:8px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;flex-wrap:wrap">'+key+accInfo+'</div>';
+
+    g.items.forEach(function(p){
+      var urgCls='';var urgLbl='';
+      if(p._urgencia==='vencido'){urgCls='background:var(--red-bg);color:var(--red-text)';urgLbl='⏰ Vencido ('+Math.abs(p._diasHasta)+' días)';}
+      else if(p._urgencia==='urgente'){urgCls='background:#FFF3E0;color:#E65100';urgLbl='🔥 En '+p._diasHasta+' día(s)';}
+      else if(p._urgencia==='proximo'){urgCls='background:var(--amber-bg);color:var(--amber-text)';urgLbl='📅 En '+p._diasHasta+' días';}
+      else{urgCls='background:var(--green-bg);color:var(--green-text)';urgLbl='✓ En '+p._diasHasta+' días';}
+
+      html+='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--border-light);font-size:12px">';
+      html+='<div style="flex:1">';
+      html+='<strong>'+(p.Equipo||'Equipo')+'</strong>';
+      if(p.Marca)html+=' <span style="color:var(--text-muted)">'+p.Marca+'</span>';
+      if(p._capacidad)html+=' <span style="color:var(--text-muted)">· '+p._capacidad+'</span>';
+      html+='<div style="color:var(--text-muted);font-size:11px">'+p.Periodicidad+' · Fecha: '+p.Fecha_Programada;
+      if(p._ultimaEjec)html+=' · Último: '+p._ultimaEjec.split('T')[0];
+      html+='</div></div>';
+      html+='<div style="display:flex;align-items:center;gap:8px">';
+      html+='<span style="'+urgCls+';padding:3px 10px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap">'+urgLbl+'</span>';
+      html+='<button onclick="planCrearDesdeProyeccion(\''+p._equipoId+'\',\''+p.Fecha_Programada+'\')" style="padding:4px 10px;background:var(--teal);color:white;border:none;border-radius:var(--radius-sm);font-size:11px;cursor:pointer;white-space:nowrap">+ Crear OT</button>';
+      html+='</div></div>';
+    });
+    html+='</div>';
+  });
+
+  lista.innerHTML=html;
+}
+
+function planCrearDesdeProyeccion(equipoId,fecha){
+  /* Abre el modal de nuevo trabajo prellenado con el equipo y fecha de la proyección */
+  planAbrirModal();
+  /* Pre-seleccionar fecha */
+  var fInput=document.getElementById('planModalFecha');
+  if(fInput)fInput.value=fecha;
+  /* Buscar el equipo para preseleccionar cliente y sucursal */
+  var eq=null;
+  planEquiposCache.forEach(function(e){if(String(e.id||e.Id)===String(equipoId))eq=e;});
+  if(!eq)return;
+  /* Pre-seleccionar cliente */
+  var clienteId=String(eq.ClienteLookupId||eq.ClienteId||'');
+  var selCli=document.getElementById('planModalCliente');
+  if(selCli&&clienteId){
+    for(var i=0;i<selCli.options.length;i++){
+      if(selCli.options[i].value===clienteId){selCli.selectedIndex=i;break;}
+    }
+    /* Disparar carga de sucursales */
+    planModalCargarSuc();
+    /* Esperar a que carguen sucursales y preseleccionar */
+    setTimeout(function(){
+      var sucId=String(eq.SucursalIDLookupId||eq.SucursalLookupId||eq.SucursalId||'');
+      var selSuc=document.getElementById('planModalSucursal');
+      if(selSuc&&sucId){
+        for(var i=0;i<selSuc.options.length;i++){
+          if(selSuc.options[i].value===sucId){selSuc.selectedIndex=i;break;}
+        }
+        /* Disparar carga de equipos */
+        planModalCargarEquipos();
+        /* Preseleccionar equipo después de que carguen */
+        setTimeout(function(){
+          var chk=document.querySelector('#planModalEquiposCont input[value="'+equipoId+'"]');
+          if(chk){chk.checked=true;chk.dispatchEvent(new Event('change'));}
+        },1500);
+      }
+    },1200);
+  }
+  /* Pre-seleccionar tipo Mantenimiento Preventivo */
+  var selTipo=document.getElementById('planModalTipo');
+  if(selTipo){
+    for(var i=0;i<selTipo.options.length;i++){
+      if(selTipo.options[i].value==='Mantenimiento_Preventivo'){selTipo.selectedIndex=i;break;}
+    }
   }
 }
 
