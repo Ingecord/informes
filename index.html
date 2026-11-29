@@ -2725,6 +2725,12 @@ function cotMostrarDetalle(ot){
 }
 
 function cotVolver(){
+  /* Si vino de Planificación, regresar allá */
+  if(typeof planRetornoOrigen!=='undefined'&&planRetornoOrigen==='screenPlanificacion'){
+    planRetornoOrigen=null;
+    showOnly('screenPlanificacion');
+    return;
+  }
   if(document.getElementById('cotPanelDetalle').style.display!=='none'){
     document.getElementById('cotPanelDetalle').style.display='none';
     document.getElementById('cotPanelLista').style.display='block';
@@ -2767,6 +2773,17 @@ function cotAbrirEditar(){
   });
 }
 
+function cotCancelarEdicion(){
+  if(typeof planRetornoOrigen!=='undefined'&&planRetornoOrigen==='screenPlanificacion'){
+    planRetornoOrigen=null;
+    document.getElementById('cotPanelEditar').style.display='none';
+    document.getElementById('cotPanelLista').style.display='block';
+    showOnly('screenPlanificacion');
+  } else {
+    cotMostrarDetalle(cotOTActual);
+  }
+}
+
 function cotGuardarEdicion(){
   var ot=cotOTActual;
   var estado=document.getElementById('cotEditEstado').value;
@@ -2782,7 +2799,20 @@ function cotGuardarEdicion(){
   })})
   .then(function(r){return r.json();})
   .then(function(data){
-    if(data.ok){alert('OT actualizada.');btn.disabled=false;btn.textContent='Guardar cambios';cotCargarOTs();cotMostrarDetalle(Object.assign({},ot,{Estado:estado,Tecnico_PrincipalLookupId:tecnicoId,Fecha_Programada:fechaProg,Fecha_Ejecucion:fechaEjec,Descripcion:desc}));}
+    if(data.ok){
+      alert('OT actualizada.');btn.disabled=false;btn.textContent='Guardar cambios';
+      cotCargarOTs();
+      /* Si vino de Planificación, volver allá y refrescar datos */
+      if(typeof planRetornoOrigen!=='undefined'&&planRetornoOrigen==='screenPlanificacion'){
+        planRetornoOrigen=null;
+        document.getElementById('cotPanelEditar').style.display='none';
+        document.getElementById('cotPanelLista').style.display='block';
+        showOnly('screenPlanificacion');
+        planCargarDatos();
+      } else {
+        cotMostrarDetalle(Object.assign({},ot,{Estado:estado,Tecnico_PrincipalLookupId:tecnicoId,Fecha_Programada:fechaProg,Fecha_Ejecucion:fechaEjec,Descripcion:desc}));
+      }
+    }
     else{alert('Error al guardar.');btn.disabled=false;btn.textContent='Guardar cambios';}
   })
   .catch(function(){alert('Error de conexion.');btn.disabled=false;btn.textContent='Guardar cambios';});
@@ -2797,7 +2827,21 @@ function cotCerrarOT(){
   })})
   .then(function(r){return r.json();})
   .then(function(data){
-    if(data.ok){alert('OT cerrada correctamente.');cotCargarOTs();document.getElementById('cotPanelDetalle').style.display='none';document.getElementById('cotPanelLista').style.display='block';document.getElementById('cotPantallaTitle').textContent='Control de OTs';}
+    if(data.ok){
+      alert('OT cerrada correctamente.');cotCargarOTs();
+      /* Si vino de Planificación, volver allá y refrescar */
+      if(typeof planRetornoOrigen!=='undefined'&&planRetornoOrigen==='screenPlanificacion'){
+        planRetornoOrigen=null;
+        document.getElementById('cotPanelDetalle').style.display='none';
+        document.getElementById('cotPanelLista').style.display='block';
+        showOnly('screenPlanificacion');
+        planCargarDatos();
+      } else {
+        document.getElementById('cotPanelDetalle').style.display='none';
+        document.getElementById('cotPanelLista').style.display='block';
+        document.getElementById('cotPantallaTitle').textContent='Control de OTs';
+      }
+    }
     else{alert('Error al cerrar la OT.');}
   })
   .catch(function(){alert('Error de conexion.');});
@@ -3751,7 +3795,7 @@ function renderModuloOTs(){
         <textarea id="cotEditDesc" style="min-height:80px"></textarea>
         <button class="submit-btn" onclick="cotGuardarEdicion()" style="margin-top:16px">Guardar cambios</button>
         <div style="margin-top:10px;text-align:center">
-          <button style="background:none;border:none;font-size:12px;color:var(--text-muted);cursor:pointer;font-family:inherit" onclick="cotMostrarDetalle(cotOTActual)">&#8592; Cancelar</button>
+          <button style="background:none;border:none;font-size:12px;color:var(--text-muted);cursor:pointer;font-family:inherit" onclick="cotCancelarEdicion()">&#8592; Cancelar</button>
         </div>
       </div>
     </div>
@@ -6279,6 +6323,7 @@ function planGetWeekDates(){
 function planCambiarSemana(dir){
   planWeekOffset+=dir;
   planRenderCalendario();
+  planRenderKpis(); /* Actualizar KPIs semanales al navegar */
 }
 
 function planCambiarMes(dir){
@@ -6774,49 +6819,73 @@ function planVerDetalle(itemId){
   document.getElementById('planDetalleBody').innerHTML=html;
   /* Acciones */
   var accHtml='';
-  var canReprog=(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada')&&reprog<1;
+  var canReprog=(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada'||estadoLower==='pendiente'||estadoLower==='en ejecución'||estadoLower==='en ejecucion')&&reprog<1;
   if(canReprog){
     accHtml+='<button class="plan-btn primary" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planAbrirReprog(\''+itemId+'\')" style="font-size:12px">🔄 Reprogramar</button>';
   }
   if(estadoLower!=='cerrada'&&estadoLower!=='cancelada'){
     /* Editar OT — navega al módulo OT */
     accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planIrAEditarOT(\''+itemId+'\')" style="font-size:12px">✏️ Editar OT</button>';
-    /* Cerrar OT — navega al módulo OT con flujo de cierre */
-    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planIrACerrarOT(\''+itemId+'\')" style="font-size:12px;color:var(--red-text)">🔒 Cerrar OT</button>';
+    /* Cerrar OT — navega a resumen OT para validar y cerrar */
+    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planIrAResumenOT(\''+itemId+'\')" style="font-size:12px;color:var(--red-text)">🔒 Cerrar OT</button>';
+  }
+  /* Enviar Informe — disponible cuando la OT está cerrada */
+  if(estadoLower==='cerrada'){
+    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planEnviarInforme(\''+itemId+'\')" style="font-size:12px;color:var(--blue-text)">📧 Enviar Informe</button>';
   }
   document.getElementById('planDetalleAcciones').innerHTML=accHtml;
   document.getElementById('planModalDetalle').style.display='flex';
 }
 
-/* ===== NAVEGACIÓN A MÓDULO OT ===== */
-function planIrAEditarOT(itemId){
-  /* Busca la OT y navega al módulo OT para editarla */
+/* ===== NAVEGACIÓN A MÓDULO OT DESDE PLANIFICACIÓN ===== */
+var planRetornoOrigen=null; /* guarda la pantalla de origen para volver */
+
+function planBuildOTObj(itemId){
   var item=null;
   planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
-  if(!item){alert('No se encontró el item.');return;}
-  /* Construir objeto OT compatible con cotMostrarDetalle */
+  if(!item){alert('No se encontró el item.');return null;}
   var otObj={};for(var k in item)otObj[k]=item[k];
   if(!otObj.Title&&otObj.OT)otObj.Title=otObj.OT;
   if(!otObj.Title&&otObj.OT_Numero)otObj.Title=otObj.OT_Numero;
   if(item._otId)otObj.id=item._otId;
+  return otObj;
+}
+
+function planIrAEditarOT(itemId){
+  /* Navega a la pantalla de Editar OT del módulo OT */
+  var otObj=planBuildOTObj(itemId);
+  if(!otObj)return;
+  planRetornoOrigen='screenPlanificacion';
+  showOnly('screenModuloOTs');
+  setTimeout(function(){
+    cotOTActual=otObj;
+    cotAbrirEditar();
+  },300);
+}
+
+function planIrAResumenOT(itemId){
+  /* Navega a la pantalla de resumen/detalle del módulo OT (para validar cierre o ver informe) */
+  var otObj=planBuildOTObj(itemId);
+  if(!otObj)return;
+  planRetornoOrigen='screenPlanificacion';
   showOnly('screenModuloOTs');
   setTimeout(function(){cotMostrarDetalle(otObj);},300);
 }
 
-function planIrACerrarOT(itemId){
+function planEnviarInforme(itemId){
+  /* Envía informe de OT cerrada directamente desde Planificación */
   var item=null;
   planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
-  if(!item){alert('No se encontró el item.');return;}
-  var otObj={};for(var k in item)otObj[k]=item[k];
-  if(!otObj.Title&&otObj.OT)otObj.Title=otObj.OT;
-  if(!otObj.Title&&otObj.OT_Numero)otObj.Title=otObj.OT_Numero;
-  if(item._otId)otObj.id=item._otId;
-  showOnly('screenModuloOTs');
-  setTimeout(function(){
-    cotMostrarDetalle(otObj);
-    /* Disparar cierre después de que cargue el detalle */
-    setTimeout(function(){cotCerrarOT();},500);
-  },300);
+  if(!item){alert('No se encontró la OT.');return;}
+  var codigoOT=item.OT||item.OT_Numero||item.Title||'';
+  if(!codigoOT){alert('No se pudo obtener el código de la OT.');return;}
+  if(!confirm('Enviar informe por correo para la OT '+codigoOT+'?'))return;
+  fetch(PA_INFORME_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigoOT:codigoOT})})
+  .then(function(r){
+    if(r.ok||r.status===202){alert('Informe enviado correctamente. Llegará por correo en unos momentos.');}
+    else{alert('Error al enviar el informe. Intenta de nuevo.');}
+  })
+  .catch(function(){alert('Error de conexión. Intenta de nuevo.');});
 }
 
 /* ===== REPROGRAMACIÓN ===== */
@@ -6870,6 +6939,9 @@ function planEjecutarReprog(){
   var nota=document.getElementById('planReprogNota').value.trim();
   var t=planReprogItemData;
   if(!t){alert('Error: datos no disponibles.');return;}
+
+  /* Doble confirmación — advertencia de candado */
+  if(!confirm('⚠️ ADVERTENCIA: Esta tarea NO podrá ser reprogramada nuevamente después de esta vez.\n\n¿Deseas continuar con la reprogramación?'))return;
 
   var veces=(parseInt(t.VecesReprogramado)||0)+1;
   var candado=veces>=1;
@@ -7042,7 +7114,7 @@ function planRenderTablaOTs(){
     var reprog=parseInt(ot.VecesReprogramado||ot.Reprogramaciones||0);
     var reprogHtml=reprog>0?'<span class="plan-badge candado">🔒</span>':'—';
     /* Botón reprogramar: para trabajos o OTs abiertas/programadas, sin candado */
-    var canReprog=(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada')&&reprog<1;
+    var canReprog=(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada'||estadoLower==='pendiente'||estadoLower==='en ejecución'||estadoLower==='en ejecucion')&&reprog<1;
     var reprogBtn=canReprog?'<button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px;margin-left:4px" title="Reprogramar">🔄</button>':'';
 
     html+='<tr'+(estadoLower==='cerrada'||estadoLower==='cancelada'?' style="opacity:.6"':'')+'>';
