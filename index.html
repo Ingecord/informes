@@ -1498,9 +1498,15 @@ function onOTChange(){
   if(!otId){selEq.innerHTML='<option value="">Primero selecciona una OT</option>';selEq.disabled=true;return;}
   selEq.innerHTML='<option value="">Cargando equipos...</option>';selEq.disabled=true;
   var ot=null;for(var i=0;i<otsCache.length;i++){if(String(otsCache[i].fields.id)===String(otId)){ot=otsCache[i];break;}}
-  fetch(CONSULTA_URL+'?accion=listar_equipos&otId='+otId+'&clienteId='+(ot?ot.fields.ClienteLookupId:'')+'&sucursalId='+(ot?ot.fields.SucursalLookupId:''))
+  var debugClienteId=ot?ot.fields.ClienteLookupId:'';
+  var debugSucursalId=ot?ot.fields.SucursalLookupId:'';
+  var debugUrl=CONSULTA_URL+'?accion=listar_equipos&otId='+otId+'&clienteId='+debugClienteId+'&sucursalId='+debugSucursalId;
+  console.log('DEBUG onOTChange — OT fields:',JSON.stringify(ot?ot.fields:{},null,2));
+  console.log('DEBUG onOTChange — URL:',debugUrl);
+  fetch(debugUrl)
   .then(function(r){return r.json();})
   .then(function(data){
+    console.log('DEBUG onOTChange — equipos recibidos:',data.length,JSON.stringify(data.slice(0,2)));
     equiposCache=data;
     if(!data.length){selEq.innerHTML='<option value="">Sin equipos en esta OT</option>';return;}
     selEq.innerHTML='<option value="">Selecciona un equipo</option>';
