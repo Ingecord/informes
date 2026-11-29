@@ -6441,17 +6441,23 @@ function planRenderCalendario(){
     html+='<div class="plan-cal-header">'+diasSemana[i]+'<br><span style="font-size:14px;font-weight:800">'+d.getDate()+'</span></div>';
   });
 
-  /* Group OTs + Trabajos by tecnico */
+  /* Group OTs + Trabajos by tecnico — solo los que tienen trabajo esta semana */
   var tecMap={};
+  var dStart=dates[0];var dEnd=new Date(dates[dates.length-1]);dEnd.setHours(23,59,59);
   var allItems=planGetAllItems();
   allItems.forEach(function(ot){
     var tec=ot.Tecnico_Principal||ot.Tecnico||'Sin asignar';
-    if(!tecMap[tec])tecMap[tec]=[];
-    tecMap[tec].push(ot);
+    var fp=ot.Fecha_Programada||ot.FechaProgramada;
+    if(!fp)return;
+    var fd=new Date(fp);
+    if(fd>=dStart&&fd<=dEnd){
+      if(!tecMap[tec])tecMap[tec]=[];
+      tecMap[tec].push(ot);
+    }
   });
 
   var tecnicos=Object.keys(tecMap);
-  if(tecnicos.length===0)tecnicos=planTecnicos;
+  if(tecnicos.length===0)tecnicos=['(Sin trabajos esta semana)'];
 
   tecnicos.forEach(function(tec){
     var color=planTecColores[tec]||'#6b7280';
