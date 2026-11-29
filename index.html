@@ -5418,7 +5418,10 @@ abrirSolicitud=function(tipo){
       </div>
 
       <div id="planAlerts"></div>
-      <div id="planDataInfo" style="font-size:11px;color:var(--text-muted);text-align:right;padding:0 8px 4px;font-style:italic"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0 8px 4px">
+        <div id="planDataInfo" style="font-size:11px;color:var(--text-muted);font-style:italic"></div>
+        <button onclick="planCargarDatos()" style="background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;font-size:11px;cursor:pointer;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px" title="Recargar datos">🔄 Refrescar</button>
+      </div>
 
       <div class="plan-section-box">
         <div class="plan-section-header">
@@ -5831,6 +5834,18 @@ abrirSolicitud=function(tipo){
         <button class="plan-btn primary" style="flex:1;justify-content:center" onclick="planCrearTrabajo()">✓ Programar y Generar OT</button>
         <button class="plan-btn" onclick="planCerrarModal()">Cancelar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Detalle de OT/Trabajo -->
+  <div id="planModalDetalle" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:1200;justify-content:center;align-items:center" onclick="if(event.target===this)this.style.display='none'">
+    <div style="background:var(--white);border-radius:var(--radius);padding:0;width:95%;max-width:480px;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.25)">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)">
+        <h3 style="font-size:16px;font-weight:700" id="planDetalleTitle">Detalle</h3>
+        <button onclick="document.getElementById('planModalDetalle').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted)">✕</button>
+      </div>
+      <div id="planDetalleBody" style="padding:16px 20px"></div>
+      <div id="planDetalleAcciones" style="padding:12px 20px 20px;display:flex;gap:8px;flex-wrap:wrap"></div>
     </div>
   </div>
 
@@ -6403,7 +6418,8 @@ function planRenderMensual(){
       var projected=it._projected?' projected':'';
       var lbl=it._projected?(it.Cliente||it.Equipo||'PM'):(it.OT_Numero||it.Cliente||'OT');
       if(it._projected)totalProyectados++;else totalReales++;
-      html+='<div class="plan-month-item '+cls+projected+'" title="'+(it.Cliente||'')+' — '+(it.Sucursal||'')+' — '+(it.Tipo_OT||'')+'">';
+      var clickAttr=it._projected?'onclick="planCrearDesdeProyeccion(\''+( it._equipoId||'')+'\',\''+fechaStr+'\')"':'onclick="planVerDetalle(\''+it.id+'\')"';
+      html+='<div class="plan-month-item '+cls+projected+'" title="'+(it.Cliente||'')+' — '+(it.Sucursal||'')+' — '+(it.Tipo_OT||'')+'" '+clickAttr+' style="cursor:pointer">';
       html+=lbl+'</div>';
     }
     if(diaItems.length>maxShow){
@@ -6644,15 +6660,67 @@ function planCrearDesdeProyeccion(equipoId,fecha){
   }
 }
 
+/* ===== DETALLE DE OT/TRABAJO ===== */
+function planVerDetalle(itemId){
+  var item=null;
+  planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
+  if(!item){alert('No se encontró el item.');return;}
+  var titulo=item.Title||item.Titulo||item.OT_Numero||item.OT||'—';
+  document.getElementById('planDetalleTitle').textContent=titulo;
+  var estado=(item.Estado_OT||item.Estado||'—');
+  var estadoLower=estado.toLowerCase();
+  var fp=item.Fecha_Programada||item.FechaProgramada||'—';
+  var reprog=parseInt(item.VecesReprogramado||0);
+  var src=item._source==='trabajo'?'Programación':'OT';
+  var rows=[
+    ['Tipo',item.Tipo_OT||item.TipoTrabajo||'—'],
+    ['Cliente',item.Cliente||'—'],
+    ['Sucursal',item.Sucursal||'—'],
+    ['Técnico',item.Tecnico_Principal||item.Tecnico||'—'],
+    ['Fecha Programada',fp],
+    ['Hora Inicio',item.HoraInicio||'—'],
+    ['Duración (hrs)',item.Duracion||item.TiempoEstimado||'—'],
+    ['Equipos',item.Equipos||item.Equipo||'—'],
+    ['Estado',estado],
+    ['Prioridad',item.Prioridad||'Normal'],
+    ['Facturable',item.Facturable===true||item.Facturable==='true'?'Sí':'No'],
+    ['Reprogramaciones',reprog+(item.Candado===true||item.Candado==='true'?' 🔒':'')],
+    ['Origen',src],
+    ['Notas',item.NotasOperativas||item.Descripcion||'—']
+  ];
+  var html='<div style="display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:12px">';
+  rows.forEach(function(r){
+    html+='<div style="color:var(--text-muted);font-weight:600">'+r[0]+'</div><div>'+r[1]+'</div>';
+  });
+  html+='</div>';
+  document.getElementById('planDetalleBody').innerHTML=html;
+  /* Acciones */
+  var accHtml='';
+  var canReprog=(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada')&&reprog<1;
+  if(canReprog){
+    accHtml+='<button class="plan-btn primary" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planAbrirReprog(\''+itemId+'\')" style="font-size:12px">🔄 Reprogramar</button>';
+  }
+  if(estadoLower!=='cerrada'&&estadoLower!=='cancelada'){
+    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planAbrirModal()" style="font-size:12px">+ Nuevo Trabajo</button>';
+  }
+  document.getElementById('planDetalleAcciones').innerHTML=accHtml;
+  document.getElementById('planModalDetalle').style.display='flex';
+}
+
 /* ===== REPROGRAMACIÓN ===== */
 var planReprogItemId=null;
 var planReprogItemData=null;
 
 function planAbrirReprog(itemId){
   planReprogItemId=itemId;
-  /* Find the trabajo in cache */
+  /* Find the item in trabajos or OTs cache */
   var t=null;
   planTrabajosCache.forEach(function(x){if(String(x.id)===String(itemId))t=x;});
+  if(!t)planOtsCache.forEach(function(x){if(String(x.id)===String(itemId))t=x;});
+  if(!t){
+    /* Try in combined list */
+    planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))t=x;});
+  }
   if(!t){alert('No se encontró el trabajo.');return;}
   planReprogItemData=t;
 
@@ -6776,7 +6844,7 @@ function planRenderCalendario(){
           var tipo=planGetTipoBadge(ot.Tipo_OT||ot.Tipo||'');
           var cliente=ot.Cliente||'';
           if(cliente.length>20)cliente=cliente.substring(0,18)+'…';
-          html+='<div class="plan-cal-item '+tipo+'">'+cliente+'</div>';
+          html+='<div class="plan-cal-item '+tipo+'" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer" title="'+(ot.Title||ot.Titulo||'')+' — '+(ot.Tecnico_Principal||ot.Tecnico||'')+'">'+cliente+'</div>';
         }
       });
       html+='</div>';
@@ -6859,13 +6927,13 @@ function planRenderTablaOTs(){
     var estadoBadge=estadoLower==='abierta'?'programada':estadoLower;
     var reprog=parseInt(ot.VecesReprogramado||ot.Reprogramaciones||0);
     var reprogHtml=reprog>0?'<span class="plan-badge candado">🔒</span>':'—';
-    /* Botón reprogramar: solo para trabajos programados/abiertos, source=trabajo, sin candado */
-    var canReprog=ot._source==='trabajo'&&(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada')&&reprog<1;
+    /* Botón reprogramar: para trabajos o OTs abiertas/programadas, sin candado */
+    var canReprog=(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada')&&reprog<1;
     var reprogBtn=canReprog?'<button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px;margin-left:4px" title="Reprogramar">🔄</button>':'';
 
     html+='<tr'+(estadoLower==='cerrada'||estadoLower==='cancelada'?' style="opacity:.6"':'')+'>';
     var srcTag=ot._source==='trabajo'?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':'';
-    html+='<td><span class="plan-ot-link">'+titulo+'</span>'+srcTag+'</td>';
+    html+='<td><span class="plan-ot-link" onclick="planVerDetalle(\''+ot.id+'\')">'+titulo+'</span>'+srcTag+'</td>';
     html+='<td><span class="plan-badge '+tipoBadge+'">'+tipo+'</span></td>';
     html+='<td>'+cliente+'</td>';
     html+='<td>'+tec+'</td>';
@@ -6917,9 +6985,9 @@ function planRenderVencidas(){
     var fpStr=fd.getDate()+' '+meses[fd.getMonth()];
     html+='<div class="plan-ot-vencida">';
     html+='<div style="text-align:center"><div class="plan-ot-dias">'+dias+'d</div><div class="plan-ot-dias-label">vencida</div></div>';
-    html+='<div class="plan-ot-info"><div class="plan-ot-info-title"><span class="plan-ot-link">'+titulo+'</span> — '+cliente+'</div>';
+    html+='<div class="plan-ot-info"><div class="plan-ot-info-title"><span class="plan-ot-link" onclick="planVerDetalle(\''+ot.id+'\')">'+titulo+'</span> — '+cliente+'</div>';
     html+='<div class="plan-ot-info-meta">Técnico: '+tec+' · Programada: '+fpStr+' · <span class="plan-badge vencida">Vencida</span></div></div>';
-    var canReprog=ot._source==='trabajo'&&(parseInt(ot.VecesReprogramado||0)<1);
+    var canReprog=(parseInt(ot.VecesReprogramado||0)<1);
     html+='<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">';
     if(canReprog)html+='<button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" title="Reprogramar">🔄</button>';
     html+='<button class="plan-btn sm danger" onclick="planResponderVencida(\''+ot.id+'\',\''+titulo.replace(/'/g,"\\'")+'\',\''+cliente.replace(/'/g,"\\'")+'\')">⚡ Responder</button>';
@@ -7172,10 +7240,10 @@ function planRenderDaily(){
       /* Reprog info */
       var reprog=parseInt(ot.VecesReprogramado||0);
       var reprogTag=reprog>0?' · <span style="font-size:9px;background:var(--red-bg);color:var(--red-text);padding:1px 5px;border-radius:3px">🔒 Reprogramado</span>':'';
-      var canReprog=ot._source==='trabajo'&&(estado==='abierta'||estado==='programada'||estado==='reprogramada')&&reprog<1;
-      var reprogBtn=canReprog?' <button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px" title="Reprogramar">🔄</button>':'';
+      var canReprog=(estado==='abierta'||estado==='programada'||estado==='reprogramada')&&reprog<1;
+      var reprogBtn=canReprog?' <button class="plan-btn sm" onclick="event.stopPropagation();planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px" title="Reprogramar">🔄</button>':'';
 
-      html+='<div class="plan-daily-task"'+(estado==='en curso'||estado==='en_curso'?' style="background:#f0fdf4"':'')+'>';
+      html+='<div class="plan-daily-task" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer'+(estado==='en curso'||estado==='en_curso'?';background:#f0fdf4':'')+'">';
       html+='<span class="plan-daily-task-time">'+horaTxt+'</span>';
       html+='<span class="plan-daily-task-client">'+(ot.Cliente||'—')+reprogTag+reprogBtn+'</span>';
       html+='<span class="plan-daily-task-type">'+(tipoIcon[tipo]||'🔧')+' '+(tipoNombres[tipo]||tipo)+' · <span class="plan-badge '+tipoBadge+'">'+tipo+'</span> · '+estadoHtml+'</span>';
