@@ -6084,10 +6084,19 @@ function planCargarDatos(){
 }
 
 function planGetAllItems(){
-  /* Unifica OTs + Trabajos para renderizar en calendario/tabla.
-     Los trabajos de Programacion se marcan con _source='trabajo'. */
+  /* Unifica OTs + Trabajos deduplicando: si un Trabajo tiene campo OT
+     que coincide con el Title de una OT, se fusionan en un solo item
+     (datos del Trabajo enriquecidos con id/Title de la OT). */
   var items=[];
-  planOtsCache.forEach(function(ot){var o={};for(var k in ot)o[k]=ot[k];o._source='ot';items.push(o);});
+  /* Índice de OTs por Title para detectar duplicados */
+  var otByTitle={};
+  planOtsCache.forEach(function(ot){
+    var t=(ot.Title||ot.Titulo||'').trim();
+    if(t)otByTitle[t]=ot;
+  });
+  /* Set de OT Titles que ya fueron fusionados con un Trabajo */
+  var mergedOTs={};
+  /* Primero procesar Trabajos — tienen más datos (cliente, sucursal, técnico, etc.) */
   planTrabajosCache.forEach(function(t){
     var o={};for(var k in t)o[k]=t[k];o._source='trabajo';
     /* Mapear campos reales de Programacion a nombres usados en render */
@@ -6098,6 +6107,26 @@ function planGetAllItems(){
     if(!o.Fecha_Programada&&o.FechaProgramada)o.Fecha_Programada=o.FechaProgramada;
     if(!o.Estado_OT&&o.Estado)o.Estado_OT=o.Estado;
     if(!o.OT_Numero&&o.OT)o.OT_Numero=o.OT;
+    /* Deduplicar: si el campo OT del Trabajo coincide con un Title de OT,
+       fusionar — usar el número de OT como título visible, marcar como fusionado */
+    var otNum=(o.OT||'').trim();
+    if(otNum&&otByTitle[otNum]){
+      var parentOT=otByTitle[otNum];
+      o._otId=parentOT.id; /* ID original de la OT en SharePoint */
+      o._mergedTitle=otNum+' '+((o.Title||o.Titulo||'').trim()); /* OT# + título del trabajo */
+      /* Heredar campos de la OT que el Trabajo no tenga */
+      if(!o.Equipos&&parentOT.Equipos)o.Equipos=parentOT.Equipos;
+      if(!o.TiempoEstimado&&parentOT.TiempoEstimado)o.TiempoEstimado=parentOT.TiempoEstimado;
+      if(!o.Prioridad&&parentOT.Prioridad)o.Prioridad=parentOT.Prioridad;
+      mergedOTs[otNum]=true;
+    }
+    items.push(o);
+  });
+  /* Agregar OTs que NO fueron fusionadas con un Trabajo */
+  planOtsCache.forEach(function(ot){
+    var t=(ot.Title||ot.Titulo||'').trim();
+    if(mergedOTs[t])return; /* Ya fusionada con su Trabajo — skip */
+    var o={};for(var k in ot)o[k]=ot[k];o._source='ot';
     items.push(o);
   });
   return items;
@@ -6665,13 +6694,13 @@ function planVerDetalle(itemId){
   var item=null;
   planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
   if(!item){alert('No se encontró el item.');return;}
-  var titulo=item.Title||item.Titulo||item.OT_Numero||item.OT||'—';
+  var titulo=item._mergedTitle||item.Title||item.Titulo||item.OT_Numero||item.OT||'—';
   document.getElementById('planDetalleTitle').textContent=titulo;
   var estado=(item.Estado_OT||item.Estado||'—');
   var estadoLower=estado.toLowerCase();
   var fp=item.Fecha_Programada||item.FechaProgramada||'—';
   var reprog=parseInt(item.VecesReprogramado||0);
-  var src=item._source==='trabajo'?'Programación':'OT';
+  var src=item._mergedTitle?'OT + Programación':(item._source==='trabajo'?'Programación':'OT');
   var rows=[
     ['Tipo',item.Tipo_OT||item.TipoTrabajo||'—'],
     ['Cliente',item.Cliente||'—'],
@@ -6909,7 +6938,7 @@ function planRenderTablaOTs(){
 
   var html='';
   filtered.forEach(function(ot){
-    var titulo=ot.Title||ot.Titulo||'—';
+    var titulo=ot._mergedTitle||ot.Title||ot.Titulo||'—';
     var tipo=planGetTipoPrefix(ot.Tipo_OT||ot.Tipo||'');
     var tipoBadge=planGetTipoBadge(ot.Tipo_OT||ot.Tipo||'');
     var cliente=ot.Cliente||'—';
@@ -6932,7 +6961,7 @@ function planRenderTablaOTs(){
     var reprogBtn=canReprog?'<button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px;margin-left:4px" title="Reprogramar">🔄</button>':'';
 
     html+='<tr'+(estadoLower==='cerrada'||estadoLower==='cancelada'?' style="opacity:.6"':'')+'>';
-    var srcTag=ot._source==='trabajo'?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':'';
+    var srcTag=ot._mergedTitle?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':(ot._source==='trabajo'?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':'');
     html+='<td><span class="plan-ot-link" onclick="planVerDetalle(\''+ot.id+'\')">'+titulo+'</span>'+srcTag+'</td>';
     html+='<td><span class="plan-badge '+tipoBadge+'">'+tipo+'</span></td>';
     html+='<td>'+cliente+'</td>';
@@ -6978,7 +7007,7 @@ function planRenderVencidas(){
     var fp=ot.Fecha_Programada||ot.FechaProgramada;
     var fd=new Date(fp);
     var dias=Math.ceil((hoy-fd)/86400000);
-    var titulo=ot.Title||ot.Titulo||'—';
+    var titulo=ot._mergedTitle||ot.Title||ot.Titulo||'—';
     var cliente=ot.Cliente||'';
     var tec=ot.Tecnico_Principal||ot.Tecnico||'—';
     var meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
