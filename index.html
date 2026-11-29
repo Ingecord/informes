@@ -6243,8 +6243,8 @@ function planRenderKpis(){
     var fd=new Date(fp);
     if(fd<dStart||fd>dEnd)return; /* solo items de esta semana */
     var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
-    if(estado==='ejecutada'||estado==='cerrada')ejec++;
-    else if(estado==='abierta'||estado==='programada'){
+    if(estado==='ejecutada'||estado==='ejecutado'||estado==='cerrada'||estado==='cerrado')ejec++;
+    else if(estado==='abierta'||estado==='abierto'||estado==='programada'||estado==='programado'){
       abiertas++;prog++;
       if(fd<hoy&&(hoy-fd)>86400000)venc++;
     }
@@ -6279,8 +6279,8 @@ function planRenderKpisTotales(){
   var allItems=planGetAllItems();
   allItems.forEach(function(ot){
     var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
-    if(estado==='ejecutada'||estado==='cerrada')ejec++;
-    else if(estado==='abierta'||estado==='programada'){
+    if(estado==='ejecutada'||estado==='ejecutado'||estado==='cerrada'||estado==='cerrado')ejec++;
+    else if(estado==='abierta'||estado==='abierto'||estado==='programada'||estado==='programado'){
       abiertas++;prog++;
       var fp=ot.Fecha_Programada||ot.FechaProgramada;
       if(fp){var fd=new Date(fp);if(fd<hoy&&(hoy-fd)>86400000)venc++;}
@@ -6791,7 +6791,9 @@ function planVerDetalle(itemId){
   document.getElementById('planDetalleTitle').textContent=titulo;
   var estado=(item.Estado_OT||item.Estado||'—');
   var estadoLower=estado.toLowerCase();
-  var fp=item.Fecha_Programada||item.FechaProgramada||'—';
+  var fpRaw=item.Fecha_Programada||item.FechaProgramada||'';
+  var fp='—';
+  if(fpRaw){var _fd=new Date(fpRaw);var _meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];fp=_fd.getDate()+' '+_meses[_fd.getMonth()]+' '+_fd.getFullYear();}
   var reprog=parseInt(item.VecesReprogramado||0);
   var src=item._mergedTitle?'OT + Programación':(item._source==='trabajo'?'Programación':'OT');
   var rows=[
@@ -6817,20 +6819,28 @@ function planVerDetalle(itemId){
   });
   html+='</div>';
   document.getElementById('planDetalleBody').innerHTML=html;
-  /* Acciones */
+  /* Acciones — normalizar estados masc/fem */
   var accHtml='';
-  var canReprog=(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada'||estadoLower==='pendiente'||estadoLower==='en ejecución'||estadoLower==='en ejecucion')&&reprog<1;
+  var esAbierta=estadoLower==='abierta'||estadoLower==='abierto';
+  var esProgramada=estadoLower==='programada'||estadoLower==='programado';
+  var esReprogramada=estadoLower==='reprogramada'||estadoLower==='reprogramado';
+  var esPendiente=estadoLower==='pendiente';
+  var esEnEjec=estadoLower==='en ejecución'||estadoLower==='en ejecucion';
+  var esCerrada=estadoLower==='cerrada'||estadoLower==='cerrado';
+  var esCancelada=estadoLower==='cancelada'||estadoLower==='cancelado';
+  var esEjecutada=estadoLower==='ejecutada'||estadoLower==='ejecutado';
+  var canReprog=(esAbierta||esProgramada||esReprogramada||esPendiente||esEnEjec)&&reprog<1;
   if(canReprog){
     accHtml+='<button class="plan-btn primary" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planAbrirReprog(\''+itemId+'\')" style="font-size:12px">🔄 Reprogramar</button>';
   }
-  if(estadoLower!=='cerrada'&&estadoLower!=='cancelada'){
-    /* Editar OT — navega al módulo OT */
+  if(!esCerrada&&!esCancelada){
+    /* Editar OT — navega al módulo OT pantalla de edición */
     accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planIrAEditarOT(\''+itemId+'\')" style="font-size:12px">✏️ Editar OT</button>';
     /* Cerrar OT — navega a resumen OT para validar y cerrar */
     accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planIrAResumenOT(\''+itemId+'\')" style="font-size:12px;color:var(--red-text)">🔒 Cerrar OT</button>';
   }
   /* Enviar Informe — disponible cuando la OT está cerrada */
-  if(estadoLower==='cerrada'){
+  if(esCerrada){
     accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planEnviarInforme(\''+itemId+'\')" style="font-size:12px;color:var(--blue-text)">📧 Enviar Informe</button>';
   }
   document.getElementById('planDetalleAcciones').innerHTML=accHtml;
@@ -6852,15 +6862,18 @@ function planBuildOTObj(itemId){
 }
 
 function planIrAEditarOT(itemId){
-  /* Navega a la pantalla de Editar OT del módulo OT */
+  /* Navega a la pantalla de Editar OT (cotPanelEditar dentro de screenControlOTs) */
   var otObj=planBuildOTObj(itemId);
   if(!otObj)return;
   planRetornoOrigen='screenPlanificacion';
-  showOnly('screenModuloOTs');
-  setTimeout(function(){
-    cotOTActual=otObj;
-    cotAbrirEditar();
-  },300);
+  showOnly('screenControlOTs');
+  /* Ocultar lista y detalle, mostrar panel de edición */
+  document.getElementById('cotPanelLista').style.display='none';
+  document.getElementById('cotPanelDetalle').style.display='none';
+  document.getElementById('cotPanelEditar').style.display='block';
+  document.getElementById('cotPantallaTitle').textContent='Editar OT';
+  cotOTActual=otObj;
+  cotAbrirEditar();
 }
 
 function planIrAResumenOT(itemId){
@@ -6868,8 +6881,12 @@ function planIrAResumenOT(itemId){
   var otObj=planBuildOTObj(itemId);
   if(!otObj)return;
   planRetornoOrigen='screenPlanificacion';
-  showOnly('screenModuloOTs');
-  setTimeout(function(){cotMostrarDetalle(otObj);},300);
+  showOnly('screenControlOTs');
+  /* Ocultar lista y editar, mostrar panel de detalle */
+  document.getElementById('cotPanelLista').style.display='none';
+  document.getElementById('cotPanelEditar').style.display='none';
+  document.getElementById('cotPanelDetalle').style.display='block';
+  cotMostrarDetalle(otObj);
 }
 
 function planEnviarInforme(itemId){
@@ -7072,7 +7089,7 @@ function planRenderTablaOTs(){
     var hoy=new Date();
     var fp=ot.Fecha_Programada||ot.FechaProgramada;
     var esVencida=false;
-    if(fp&&(estado==='abierta'||estado==='programada')){
+    if(fp&&(estado==='abierta'||estado==='abierto'||estado==='programada'||estado==='programado')){
       var fd=new Date(fp);
       if(fd<hoy&&(hoy-fd)>86400000)esVencida=true;
     }
@@ -7106,18 +7123,25 @@ function planRenderTablaOTs(){
     var estadoLower=estado.toLowerCase();
     var hoy=new Date();
     var fpd=ot.Fecha_Programada||ot.FechaProgramada;
-    if(fpd&&(estadoLower==='abierta'||estadoLower==='programada')){
+    var _esAb=estadoLower==='abierta'||estadoLower==='abierto';
+    var _esPr=estadoLower==='programada'||estadoLower==='programado';
+    var _esRep=estadoLower==='reprogramada'||estadoLower==='reprogramado';
+    var _esPen=estadoLower==='pendiente';
+    var _esEjec=estadoLower==='en ejecución'||estadoLower==='en ejecucion';
+    var _esCerr=estadoLower==='cerrada'||estadoLower==='cerrado';
+    var _esCanc=estadoLower==='cancelada'||estadoLower==='cancelado';
+    if(fpd&&(_esAb||_esPr)){
       var fdd=new Date(fpd);
       if(fdd<hoy&&(hoy-fdd)>86400000){estadoLower='vencida';estado='Vencida';}
     }
-    var estadoBadge=estadoLower==='abierta'?'programada':estadoLower;
+    var estadoBadge=(_esAb||_esPr)?'programada':estadoLower;
     var reprog=parseInt(ot.VecesReprogramado||ot.Reprogramaciones||0);
     var reprogHtml=reprog>0?'<span class="plan-badge candado">🔒</span>':'—';
     /* Botón reprogramar: para trabajos o OTs abiertas/programadas, sin candado */
-    var canReprog=(estadoLower==='abierta'||estadoLower==='programada'||estadoLower==='reprogramada'||estadoLower==='pendiente'||estadoLower==='en ejecución'||estadoLower==='en ejecucion')&&reprog<1;
+    var canReprog=(_esAb||_esPr||_esRep||_esPen||_esEjec)&&reprog<1;
     var reprogBtn=canReprog?'<button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px;margin-left:4px" title="Reprogramar">🔄</button>':'';
 
-    html+='<tr'+(estadoLower==='cerrada'||estadoLower==='cancelada'?' style="opacity:.6"':'')+'>';
+    html+='<tr'+(_esCerr||_esCanc?' style="opacity:.6"':'')+'>';
     var srcTag=ot._mergedTitle?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':(ot._source==='trabajo'?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':'');
     html+='<td><span class="plan-ot-link" onclick="planVerDetalle(\''+ot.id+'\')">'+titulo+'</span>'+srcTag+'</td>';
     html+='<td><span class="plan-badge '+tipoBadge+'">'+tipo+'</span></td>';
@@ -7370,7 +7394,7 @@ function planRenderDaily(){
   var comp=0,curso=0,porIni=0;
   diaOTs.forEach(function(ot){
     var e=(ot.Estado_OT||ot.Estado||'').toLowerCase();
-    if(e==='ejecutada'||e==='cerrada')comp++;
+    if(e==='ejecutada'||e==='ejecutado'||e==='cerrada'||e==='cerrado')comp++;
     else if(e==='en curso'||e==='en_curso')curso++;
     else porIni++;
   });
@@ -7400,7 +7424,7 @@ function planRenderDaily(){
       var tipoIcon={'PM':'🛠','CR':'🔧','INST':'🔧','EVAL':'🔍','EXT':'📦','SG':'📋'};
       var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
       var estadoHtml='';
-      if(estado==='ejecutada'||estado==='cerrada')estadoHtml='<span style="color:var(--solp-blue);font-weight:600">Completado ✓</span>';
+      if(estado==='ejecutada'||estado==='ejecutado'||estado==='cerrada'||estado==='cerrado')estadoHtml='<span style="color:var(--solp-blue);font-weight:600">Completado ✓</span>';
       else if(estado==='en curso'||estado==='en_curso')estadoHtml='<span style="color:var(--teal);font-weight:600">En curso</span>';
       else estadoHtml='<span style="color:var(--text-muted)">Por iniciar</span>';
 
@@ -7426,7 +7450,7 @@ function planRenderDaily(){
       /* Reprog info */
       var reprog=parseInt(ot.VecesReprogramado||0);
       var reprogTag=reprog>0?' · <span style="font-size:9px;background:var(--red-bg);color:var(--red-text);padding:1px 5px;border-radius:3px">🔒 Reprogramado</span>':'';
-      var canReprog=(estado==='abierta'||estado==='programada'||estado==='reprogramada')&&reprog<1;
+      var canReprog=(estado==='abierta'||estado==='abierto'||estado==='programada'||estado==='programado'||estado==='reprogramada'||estado==='reprogramado'||estado==='pendiente')&&reprog<1;
       var reprogBtn=canReprog?' <button class="plan-btn sm" onclick="event.stopPropagation();planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px" title="Reprogramar">🔄</button>':'';
 
       html+='<div class="plan-daily-task" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer'+(estado==='en curso'||estado==='en_curso'?';background:#f0fdf4':'')+'">';
@@ -7467,12 +7491,12 @@ function planRenderDashboard(){
   }
 
   var totalOTs=allItems.length;
-  var ejecutadas=allItems.filter(function(ot){var e=(ot.Estado_OT||ot.Estado||'').toLowerCase();return e==='ejecutada'||e==='cerrada';}).length;
+  var ejecutadas=allItems.filter(function(ot){var e=(ot.Estado_OT||ot.Estado||'').toLowerCase();return e==='ejecutada'||e==='ejecutado'||e==='cerrada'||e==='cerrado';}).length;
   var cumpl=totalOTs>0?Math.round((ejecutadas/totalOTs)*100):0;
   var vencidas=0;
   allItems.forEach(function(ot){
     var e=(ot.Estado_OT||ot.Estado||'').toLowerCase();
-    if(e!=='abierta'&&e!=='programada')return;
+    if(e!=='abierta'&&e!=='abierto'&&e!=='programada'&&e!=='programado')return;
     var fp=ot.Fecha_Programada||ot.FechaProgramada;
     if(fp){var fd=new Date(fp);if(fd<hoy&&(hoy-fd)>86400000)vencidas++;}
   });
@@ -7497,7 +7521,7 @@ function planRenderDashboard(){
     if(!tecMap[tec])tecMap[tec]={total:0,completadas:0};
     tecMap[tec].total++;
     var e=(ot.Estado_OT||ot.Estado||'').toLowerCase();
-    if(e==='ejecutada'||e==='cerrada')tecMap[tec].completadas++;
+    if(e==='ejecutada'||e==='ejecutado'||e==='cerrada'||e==='cerrado')tecMap[tec].completadas++;
   });
 
   var tipoMap={};
@@ -7513,7 +7537,7 @@ function planRenderDashboard(){
     if(!clienteMap[cli])clienteMap[cli]={total:0,horas:0,completadas:0};
     clienteMap[cli].total++;
     var e=(ot.Estado_OT||ot.Estado||'').toLowerCase();
-    if(e==='ejecutada'||e==='cerrada')clienteMap[cli].completadas++;
+    if(e==='ejecutada'||e==='ejecutado'||e==='cerrada'||e==='cerrado')clienteMap[cli].completadas++;
   });
 
   var html='';
