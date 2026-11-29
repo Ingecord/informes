@@ -5853,8 +5853,9 @@ var planSolCache=[];
 var planClientesCache=[];
 var planSucursalesCache=[];
 var planDatosListos=false;
-var planTecnicos=['Carlos M.','José R.','Miguel A.'];
-var planTecColores={'Carlos M.':'#3b82f6','José R.':'#f59e0b','Miguel A.':'#8b5cf6'};
+var planTecnicos=[];
+var planTecColores={};
+var planTecnicosMap={}; /* ID → nombre, se llena al cargar datos */
 var planWeekOffset=0;
 var planMonthOffset=0;
 var planEquiposCache=[];
@@ -5989,7 +5990,8 @@ function planCargarDatos(){
     fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_OTS',payload:{estado:'todos'}})}).then(function(r){return r.json();}),
     fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_TRABAJOS'})}).then(function(r){return r.json();}).catch(function(){return [];}),
     fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_SOLICITUDES'})}).then(function(r){return r.json();}).catch(function(){return [];}),
-    fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_EQUIPOS_ALL'})}).then(function(r){return r.json();}).catch(function(){return [];})
+    fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_EQUIPOS_ALL'})}).then(function(r){return r.json();}).catch(function(){return [];}),
+    fetch(CONSULTA_URL+'?accion=listar_tecnicos').then(function(r){return r.json();}).catch(function(){return [];})
   ]).then(function(results){
     /* Normalizar preservando id de SharePoint (vive fuera de fields) */
     function planNorm(arr){return(Array.isArray(arr)?arr:[]).map(function(x){var f=x.fields||x;if(x.id&&!f.id)f.id=x.id;return f;});}
@@ -6003,6 +6005,30 @@ function planCargarDatos(){
     if(!Array.isArray(eqRaw))eqRaw=eqRaw.value||eqRaw.results||eqRaw.data||[];
     if(!Array.isArray(eqRaw))eqRaw=[];
     planEquiposCache=planNorm(eqRaw);
+    /* Construir mapa de técnicos ID→nombre y resolver en OTs */
+    var tecColors=['#3b82f6','#f59e0b','#8b5cf6','#10b981','#ef4444','#6366f1','#ec4899','#14b8a6'];
+    planTecnicosMap={};planTecnicos=[];planTecColores={};
+    var tecData=planNorm(results[6]||[]);
+    var ci=0;
+    tecData.forEach(function(t){
+      var nombre=t.Title||'';
+      var id=String(t.id||t.ID||'');
+      var rol=t.Rol||'';
+      if(nombre&&(rol==='Tecnico'||rol==='Supervisor'||rol==='ServiciosProfesionales')){
+        planTecnicosMap[id]=nombre;
+        if(planTecnicos.indexOf(nombre)===-1){
+          planTecnicos.push(nombre);
+          planTecColores[nombre]=tecColors[ci%tecColors.length];
+          ci++;
+        }
+      }
+    });
+    /* Resolver Tecnico_Principal en OTs usando el mapa */
+    planOtsCache.forEach(function(ot){
+      if(!ot.Tecnico_Principal&&ot.Tecnico_PrincipalLookupId){
+        ot.Tecnico_Principal=planTecnicosMap[String(ot.Tecnico_PrincipalLookupId)]||'';
+      }
+    });
     planDatosListos=true;
     planRenderAll();
   }).catch(function(err){
