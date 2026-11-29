@@ -7210,7 +7210,7 @@ function planCrearTrabajo(){
       origen:'Trabajo Programado',
       fecha:fecha,
       descripcion:sanTxt(desc||'Trabajo programado desde módulo de planificación'),
-      equipos:planEquiposSeleccionados.map(function(e){return e.id;}),
+      equipos:planEquiposSeleccionados.map(function(e){return {id:e.id,nombre:e.nombre};}),
       registrado_por:session.nombre
     }
   };
