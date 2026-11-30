@@ -7118,6 +7118,21 @@ function planConfirmarTrabajo(itemId){
     if(planTecnicosMap[id]===tecnicoNombre)tecnicoId=id;
   });
 
+  /* Recuperar IDs de equipos desde cache usando los nombres guardados en Programacion */
+  var equiposArr=[];
+  if(equipoNombres){
+    var nombresArr=equipoNombres.split(',').map(function(n){return n.trim();});
+    nombresArr.forEach(function(nombre){
+      if(!nombre)return;
+      planEquiposCache.forEach(function(eq){
+        var eqNombre=eq.Title||eq.Nombre||'';
+        if(eqNombre===nombre){
+          equiposArr.push({id:String(eq.id||eq.Id),nombre:eqNombre});
+        }
+      });
+    });
+  }
+
   var payload={
     action:'CONFIRM_PROYECCION',
     payload:{
@@ -7131,6 +7146,7 @@ function planConfirmarTrabajo(itemId){
       fecha:fecha,
       descripcion:sanTxt(item.NotasOperativas||item.Descripcion||'Trabajo confirmado desde proyección'),
       equipoNombres:sanTxt(equipoNombres),
+      equipos:equiposArr,
       registrado_por:session.nombre,
       /* Datos para actualizar la entrada EXISTENTE en Programacion */
       programacionItemId:String(itemId),
