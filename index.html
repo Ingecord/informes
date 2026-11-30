@@ -6314,6 +6314,7 @@ function planGetWeekDates(){
   var dia=hoy.getDay()||7;
   var lunes=new Date(hoy);
   lunes.setDate(hoy.getDate()-(dia-1)+(planWeekOffset*7));
+  lunes.setHours(0,0,0,0); /* Normalizar a medianoche para comparaciones correctas */
   var dates=[];
   for(var i=0;i<7;i++){
     var d=new Date(lunes);
@@ -7018,7 +7019,7 @@ function planRenderCalendario(){
 
   /* Group OTs + Trabajos by tecnico — solo los que tienen trabajo esta semana */
   var tecMap={};
-  var dStart=dates[0];var dEnd=new Date(dates[dates.length-1]);dEnd.setHours(23,59,59);
+  var dStart=new Date(dates[0]);dStart.setHours(0,0,0,0);var dEnd=new Date(dates[dates.length-1]);dEnd.setHours(23,59,59,999);
   var allItems=planGetAllItems();
   allItems.forEach(function(ot){
     var tec=ot.Tecnico_Principal||ot.Tecnico||'Sin asignar';
