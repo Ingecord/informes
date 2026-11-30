@@ -7118,7 +7118,8 @@ function planConfirmarTrabajo(itemId){
     if(planTecnicosMap[id]===tecnicoNombre)tecnicoId=id;
   });
 
-  /* Recuperar IDs de equipos desde cache usando los nombres guardados en Programacion */
+  /* Recuperar IDs de equipos desde cache usando los nombres guardados en Programacion.
+     IMPORTANTE: filtrar por clienteId para no tomar equipos de otros clientes con el mismo nombre */
   var equiposArr=[];
   if(equipoNombres){
     var nombresArr=equipoNombres.split(',').map(function(n){return n.trim();});
@@ -7126,7 +7127,8 @@ function planConfirmarTrabajo(itemId){
       if(!nombre)return;
       planEquiposCache.forEach(function(eq){
         var eqNombre=eq.Title||eq.Nombre||'';
-        if(eqNombre===nombre){
+        var eqCliId=String(eq.ClienteLookupId||eq.ClienteId||'');
+        if(eqNombre===nombre && (!clienteId || eqCliId===clienteId)){
           equiposArr.push({id:String(eq.id||eq.Id),nombre:eqNombre});
         }
       });
