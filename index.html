@@ -7119,8 +7119,9 @@ function planConfirmarTrabajo(itemId){
   });
 
   var payload={
-    action:'CREATE_OT',
+    action:'CONFIRM_PROYECCION',
     payload:{
+      /* Datos para crear OT en lista OTs */
       clienteId:clienteId,
       sucursalId:sucursalId,
       tecnicoId:tecnicoId,
@@ -7129,44 +7130,19 @@ function planConfirmarTrabajo(itemId){
       origen:'Confirmación de Proyección',
       fecha:fecha,
       descripcion:sanTxt(item.NotasOperativas||item.Descripcion||'Trabajo confirmado desde proyección'),
-      equipos:[],/* Los equipos ya están en la programación existente */
-      registrado_por:session.nombre,
-      tituloTrabajo:sanTxt(item.Title||item.Titulo||tipo.replace(/_/g,' ')+' — '+clienteNombre),
-      clienteNombre:sanTxt(clienteNombre),
-      sucursalNombre:sanTxt(sucursalNombre),
-      tecnicoNombre:sanTxt(tecnicoNombre),
-      horaInicio:item.HoraInicio||'08:00',
-      duracion:item.Duracion||item.TiempoEstimado||'1',
-      prioridadTrabajo:(item.Prioridad==='Alta'||item.Prioridad==='Urgente'?'Urgente':'Normal'),
-      facturable:item.Facturable===true||item.Facturable==='true'||item.Facturable==='Si'?'Si':'No',
       equipoNombres:sanTxt(equipoNombres),
-      cantidadEquipos:'1',
-      notasOperativas:sanTxt(item.NotasOperativas||''),
-      creadoPor:sanTxt(session.nombre||''),
-      /* Flag especial para que Make.com sepa que ya existe la entrada en Programación */
-      esConfirmacion:true,
-      programacionItemId:String(itemId)
+      registrado_por:session.nombre,
+      /* Datos para actualizar la entrada EXISTENTE en Programacion */
+      programacionItemId:String(itemId),
+      notaConfirmacion:'[CONFIRMADO '+new Date().toISOString().split('T')[0]+'] por '+sanTxt(session.nombre||'')
     }
   };
 
-  /* También actualizar el estado de la entrada existente en Programación a "Programado" */
   fetch(WEBHOOK_OT,{
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify(payload)
   }).then(function(r){return r.json();}).then(function(resp){
-    /* Actualizar el estado de la entrada en Programación de Proyectado → Programado */
-    return fetch(WEBHOOK_OT,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        action:'UPDATE_TRABAJO',
-        id:itemId,
-        Estado:'Programado',
-        NotasOperativas:sanTxt('[CONFIRMADO '+new Date().toISOString().split('T')[0]+'] '+(item.NotasOperativas||''))
-      })
-    });
-  }).then(function(){
     document.getElementById('planModalDetalle').style.display='none';
     alert('✅ Trabajo confirmado y OT generada exitosamente.\nEl candado de reprogramación ahora está activo.');
     planCargarDatos();
