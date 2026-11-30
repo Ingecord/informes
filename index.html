@@ -519,6 +519,7 @@ textarea{min-height:90px;resize:vertical}
 .plan-badge.ext{background:#FEF3C7;color:#92400E}
 .plan-badge.sg{background:var(--gray-bg);color:var(--text-muted)}
 .plan-badge.candado{background:#FEE2E2;color:#991B1B;display:inline-flex;align-items:center;gap:2px}
+.plan-badge.proyectado{background:#FEF3C7;color:#92400E;border:1px dashed #D97706}
 .plan-ot-link{color:var(--solp-blue);font-weight:600;cursor:pointer;text-decoration:none}
 .plan-ot-link:hover{text-decoration:underline}
 .plan-form-group{margin-bottom:14px}
@@ -5459,6 +5460,7 @@ abrirSolicitud=function(tipo){
         <div class="plan-kpi"><div class="plan-kpi-val blue" id="planKpiSemProg">—</div><div class="plan-kpi-lbl">Programadas</div></div>
         <div class="plan-kpi"><div class="plan-kpi-val amber" id="planKpiSemPend">—</div><div class="plan-kpi-lbl">Pendientes</div></div>
         <div class="plan-kpi"><div class="plan-kpi-val red" id="planKpiSemVenc">—</div><div class="plan-kpi-lbl">Vencidas</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val" style="color:#92400E" id="planKpiSemProy">—</div><div class="plan-kpi-lbl">Proyectados</div></div>
       </div>
 
       <div id="planAlerts"></div>
@@ -5518,11 +5520,13 @@ abrirSolicitud=function(tipo){
         <div class="plan-kpi"><div class="plan-kpi-val blue" id="planKpiProg">—</div><div class="plan-kpi-lbl">Programadas</div></div>
         <div class="plan-kpi"><div class="plan-kpi-val amber" id="planKpiPend">—</div><div class="plan-kpi-lbl">Pendientes</div></div>
         <div class="plan-kpi"><div class="plan-kpi-val red" id="planKpiVenc">—</div><div class="plan-kpi-lbl">Vencidas</div></div>
+        <div class="plan-kpi"><div class="plan-kpi-val" style="color:#92400E" id="planKpiProy">—</div><div class="plan-kpi-lbl">Proyectados</div></div>
       </div>
       <div class="plan-toolbar">
         <input class="plan-search-box" placeholder="Buscar OT, cliente..." id="planSearchOT" oninput="planFiltrarOTs()">
         <button class="plan-filter-chip active" onclick="planFiltroChip(this,'todas')">Todas</button>
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Programada')">Programadas</button>
+        <button class="plan-filter-chip" onclick="planFiltroChip(this,'Proyectado')" style="border-color:#D97706;color:#92400E">📋 Proyectados</button>
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Ejecutada')">Ejecutadas</button>
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Vencida')">Vencidas</button>
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Cancelada')">Canceladas</button>
@@ -5884,8 +5888,21 @@ abrirSolicitud=function(tipo){
         </div>
       </div>
 
+      <!-- Modo de creación: Proyectar vs Confirmar -->
+      <div id="planModalModoCreacion" style="margin-bottom:12px;padding:10px;background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border)">
+        <label class="plan-form-label" style="margin-bottom:6px;display:block">Modo de creación</label>
+        <div style="display:flex;gap:8px">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;padding:6px 12px;border:2px solid var(--teal);border-radius:var(--radius-sm);background:var(--teal-light);flex:1" id="planModoConfLabel">
+            <input type="radio" name="planModoCreacion" value="confirmar" checked onchange="planActualizarModoCreacion()"> <strong>Confirmar y crear OT</strong><br><span style="font-size:10px;color:var(--text-muted)">Genera OT inmediatamente. Activa candado.</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;padding:6px 12px;border:2px solid var(--border);border-radius:var(--radius-sm);background:var(--white);flex:1" id="planModoProyLabel">
+            <input type="radio" name="planModoCreacion" value="proyectar" onchange="planActualizarModoCreacion()"> <strong>Solo proyectar</strong><br><span style="font-size:10px;color:var(--text-muted)">Sin OT. Movible sin restricción hasta confirmar.</span>
+          </label>
+        </div>
+      </div>
+
       <div style="display:flex;gap:8px">
-        <button class="plan-btn primary" style="flex:1;justify-content:center" onclick="planCrearTrabajo()">✓ Programar y Generar OT</button>
+        <button class="plan-btn primary" id="planBtnCrear" style="flex:1;justify-content:center" onclick="planCrearTrabajo()">✓ Programar y Generar OT</button>
         <button class="plan-btn" onclick="planCerrarModal()">Cancelar</button>
       </div>
     </div>
@@ -6188,6 +6205,7 @@ function planGetAllItems(){
 
 function planRenderAll(){
   planRenderKpis();
+  planRenderAlertas();
   planRenderCalendario();
   planRenderTablaOTs();
   planRenderVencidas();
@@ -6231,13 +6249,141 @@ function planAdminTab(el,panelId){
   document.getElementById(panelId).style.display='block';
 }
 
+/* ====== PANEL DE ALERTAS PENDIENTES ====== */
+function planRenderAlertas(){
+  var container=document.getElementById('planAlerts');
+  if(!container)return;
+  var hoy=new Date();
+  hoy.setHours(0,0,0,0);
+  var allItems=planGetAllItems();
+  var alertas=[];
+
+  allItems.forEach(function(ot){
+    var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
+    var fp=ot.Fecha_Programada||ot.FechaProgramada;
+    var fd=fp?new Date(fp):null;
+    if(fd)fd.setHours(0,0,0,0);
+    var titulo=ot.Title||ot.Titulo||'Trabajo';
+    var tec=ot.Tecnico_Principal||ot.Tecnico||'';
+    var cliente=ot.Cliente||'';
+    var id=ot.id;
+
+    /* 1. OTs vencidas: programadas cuya fecha ya pasó */
+    var esAbierta=estado==='abierta'||estado==='abierto'||estado==='programada'||estado==='programado';
+    if(esAbierta&&fd&&fd<hoy){
+      var diasVenc=Math.floor((hoy-fd)/86400000);
+      var nivel=diasVenc>3?'critico':(diasVenc>1?'alto':'medio');
+      alertas.push({
+        nivel:nivel,
+        orden:diasVenc>3?1:2,
+        icon:'🚨',
+        texto:'<strong>Vencida '+diasVenc+' día'+(diasVenc>1?'s':'')+':</strong> '+titulo+' — '+cliente+(tec?' ('+tec+')':''),
+        accion:'<button class="plan-btn sm" onclick="planVerDetalle(\''+id+'\')" style="font-size:10px;padding:2px 8px">Ver</button>'
+      });
+    }
+
+    /* 2. OTs ejecutadas/completadas sin informe (campo InformeTecnico vacío) >24h */
+    var esEjec=estado==='ejecutada'||estado==='ejecutado'||estado==='completada'||estado==='completado';
+    if(esEjec){
+      var tieneInforme=ot.InformeTecnico||ot.Informe||false;
+      if(!tieneInforme){
+        alertas.push({
+          nivel:'alto',
+          orden:3,
+          icon:'📝',
+          texto:'<strong>Sin informe:</strong> '+titulo+' está completada pero sin informe técnico — '+tec,
+          accion:'<button class="plan-btn sm" onclick="planVerDetalle(\''+id+'\')" style="font-size:10px;padding:2px 8px">Ver</button>'
+        });
+      }
+    }
+
+    /* 3. Reprogramadas con candado y nueva fecha vencida */
+    var esReprog=estado==='reprogramada'||estado==='reprogramado';
+    if(esReprog&&fd&&fd<hoy){
+      var diasR=Math.floor((hoy-fd)/86400000);
+      alertas.push({
+        nivel:'critico',
+        orden:1,
+        icon:'🔒',
+        texto:'<strong>Reprogramada vencida ('+diasR+'d):</strong> '+titulo+' — con candado activo, fecha pasada — '+cliente,
+        accion:'<button class="plan-btn sm" onclick="planVerDetalle(\''+id+'\')" style="font-size:10px;padding:2px 8px">Ver</button>'
+      });
+    }
+
+    /* 4. Proyecciones próximas sin confirmar (dentro de 14 días) */
+    var esProy=estado==='proyectado'||estado==='proyectada';
+    if(esProy&&fd){
+      var diasHasta=Math.floor((fd-hoy)/86400000);
+      if(diasHasta<=14&&diasHasta>=0){
+        var nivelP=diasHasta<=3?'alto':(diasHasta<=7?'medio':'info');
+        alertas.push({
+          nivel:nivelP,
+          orden:diasHasta<=3?3:5,
+          icon:'📋',
+          texto:'<strong>Proyección sin confirmar:</strong> '+titulo+' — '+cliente+' — en '+diasHasta+' día'+(diasHasta!==1?'s':''),
+          accion:'<button class="plan-btn sm" onclick="planVerDetalle(\''+id+'\')" style="font-size:10px;padding:2px 8px">Confirmar</button>'
+        });
+      }else if(diasHasta<0){
+        alertas.push({
+          nivel:'alto',
+          orden:2,
+          icon:'📋',
+          texto:'<strong>Proyección vencida:</strong> '+titulo+' — '+cliente+' — venció hace '+Math.abs(diasHasta)+' día'+(Math.abs(diasHasta)!==1?'s':'')+' sin confirmar',
+          accion:'<button class="plan-btn sm" onclick="planVerDetalle(\''+id+'\')" style="font-size:10px;padding:2px 8px">Ver</button>'
+        });
+      }
+    }
+  });
+
+  /* Ordenar: críticos primero, luego altos, luego medios, luego info */
+  var nivelOrden={critico:0,alto:1,medio:2,info:3};
+  alertas.sort(function(a,b){
+    var na=nivelOrden[a.nivel]!==undefined?nivelOrden[a.nivel]:9;
+    var nb=nivelOrden[b.nivel]!==undefined?nivelOrden[b.nivel]:9;
+    if(na!==nb)return na-nb;
+    return a.orden-b.orden;
+  });
+
+  if(alertas.length===0){
+    container.innerHTML='';
+    return;
+  }
+
+  /* Limitar a 8 alertas visibles */
+  var mostrar=alertas.slice(0,8);
+  var ocultas=alertas.length-mostrar.length;
+
+  var colores={
+    critico:{bg:'#FEE2E2',border:'#F87171',text:'#991B1B'},
+    alto:{bg:'#FEF3C7',border:'#F59E0B',text:'#92400E'},
+    medio:{bg:'#FEF9C3',border:'#FACC15',text:'#854D0E'},
+    info:{bg:'#E0F2FE',border:'#38BDF8',text:'#0369A1'}
+  };
+
+  var html='<div style="padding:8px 12px 4px">';
+  html+='<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:6px">🔔 Alertas <span class="plan-badge vencida" style="font-size:10px">'+alertas.length+'</span></div>';
+  mostrar.forEach(function(a){
+    var c=colores[a.nivel]||colores.info;
+    html+='<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;margin-bottom:4px;background:'+c.bg+';border-left:3px solid '+c.border+';border-radius:4px;font-size:11px;color:'+c.text+'">';
+    html+='<span>'+a.icon+' '+a.texto+'</span>';
+    html+='<span style="flex-shrink:0;margin-left:8px">'+a.accion+'</span>';
+    html+='</div>';
+  });
+  if(ocultas>0){
+    html+='<div style="text-align:center;font-size:10px;color:var(--text-muted);padding:4px">+'+ocultas+' alertas más</div>';
+  }
+  html+='</div>';
+  container.innerHTML=html;
+}
+/* ====== FIN PANEL DE ALERTAS ====== */
+
 /* KPIs */
 function planRenderKpis(){
   /* KPIs SEMANALES para Agenda Semanal */
   var dates=planGetWeekDates();
   var dStart=new Date(dates[0]);dStart.setHours(0,0,0,0);
   var dEnd=new Date(dates[6]);dEnd.setHours(23,59,59,999);
-  var abiertas=0,ejec=0,prog=0,pend=0,venc=0;
+  var abiertas=0,ejec=0,prog=0,pend=0,venc=0,proyectados=0;
   var hoy=new Date();
   var allItems=planGetAllItems();
   allItems.forEach(function(ot){
@@ -6247,6 +6393,7 @@ function planRenderKpis(){
     if(fd<dStart||fd>dEnd)return; /* solo items de esta semana */
     var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
     if(estado==='ejecutada'||estado==='ejecutado'||estado==='cerrada'||estado==='cerrado')ejec++;
+    else if(estado==='proyectado'||estado==='proyectada'){proyectados++;}
     else if(estado==='abierta'||estado==='abierto'||estado==='programada'||estado==='programado'){
       abiertas++;prog++;
       if(fd<hoy&&(hoy-fd)>86400000)venc++;
@@ -6260,6 +6407,7 @@ function planRenderKpis(){
   if(el('planKpiSemProg'))el('planKpiSemProg').textContent=prog;
   if(el('planKpiSemPend'))el('planKpiSemPend').textContent=pend;
   if(el('planKpiSemVenc'))el('planKpiSemVenc').textContent=venc;
+  if(el('planKpiSemProy'))el('planKpiSemProy').textContent=proyectados;
   if(el('planVencCount'))el('planVencCount').textContent=venc;
 
   /* Alerts */
@@ -6277,12 +6425,13 @@ function planRenderKpis(){
 }
 
 function planRenderKpisTotales(){
-  var abiertas=0,ejec=0,prog=0,pend=0,venc=0;
+  var abiertas=0,ejec=0,prog=0,pend=0,venc=0,proyectados=0;
   var hoy=new Date();
   var allItems=planGetAllItems();
   allItems.forEach(function(ot){
     var estado=(ot.Estado_OT||ot.Estado||'').toLowerCase();
     if(estado==='ejecutada'||estado==='ejecutado'||estado==='cerrada'||estado==='cerrado')ejec++;
+    else if(estado==='proyectado'||estado==='proyectada'){proyectados++;}
     else if(estado==='abierta'||estado==='abierto'||estado==='programada'||estado==='programado'){
       abiertas++;prog++;
       var fp=ot.Fecha_Programada||ot.FechaProgramada;
@@ -6297,6 +6446,7 @@ function planRenderKpisTotales(){
   if(el('planKpiProg'))el('planKpiProg').textContent=prog;
   if(el('planKpiPend'))el('planKpiPend').textContent=pend;
   if(el('planKpiVenc'))el('planKpiVenc').textContent=venc;
+  if(el('planKpiProy'))el('planKpiProy').textContent=proyectados;
 }
 
 function planRefrescarConFeedback(){
@@ -6795,11 +6945,12 @@ function planVerDetalle(itemId){
   document.getElementById('planDetalleTitle').textContent=titulo;
   var estado=(item.Estado_OT||item.Estado||'—');
   var estadoLower=estado.toLowerCase();
+  var esProyectado=(estadoLower==='proyectado'||estadoLower==='proyectada');
   var fpRaw=item.Fecha_Programada||item.FechaProgramada||'';
   var fp='—';
   if(fpRaw){var _fd=new Date(fpRaw);var _meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];fp=_fd.getDate()+' '+_meses[_fd.getMonth()]+' '+_fd.getFullYear();}
   var reprog=parseInt(item.VecesReprogramado||0);
-  var src=item._mergedTitle?'OT + Programación':(item._source==='trabajo'?'Programación':'OT');
+  var src=esProyectado?'Proyección':(item._mergedTitle?'OT + Programación':(item._source==='trabajo'?'Programación':'OT'));
   var rows=[
     ['# OT','<strong>'+otNum+'</strong>'],
     ['Tipo',item.Tipo_OT||item.TipoTrabajo||'—'],
@@ -6810,7 +6961,7 @@ function planVerDetalle(itemId){
     ['Hora Inicio',item.HoraInicio||'—'],
     ['Duración (hrs)',item.Duracion||item.TiempoEstimado||'—'],
     ['Equipos',item.Equipos||item.Equipo||'—'],
-    ['Estado',estado],
+    ['Estado',esProyectado?'<span style="background:#FEF3C7;color:#92400E;padding:2px 10px;border-radius:10px;font-weight:700;border:1px dashed #92400E">📋 Proyectado (sin OT)</span>':estado],
     ['Prioridad',item.Prioridad||'Normal'],
     ['Facturable',item.Facturable===true||item.Facturable==='true'?'Sí':'No'],
     ['Reprogramaciones',reprog+(item.Candado===true||item.Candado==='true'?' 🔒':'')],
@@ -6833,11 +6984,19 @@ function planVerDetalle(itemId){
   var esCerrada=estadoLower==='cerrada'||estadoLower==='cerrado';
   var esCancelada=estadoLower==='cancelada'||estadoLower==='cancelado';
   var esEjecutada=estadoLower==='ejecutada'||estadoLower==='ejecutado';
-  var canReprog=(esAbierta||esProgramada||esReprogramada||esPendiente||esEnEjec)&&reprog<1;
+  var esProyectado=estadoLower==='proyectado'||estadoLower==='proyectada';
+
+  /* Proyectado: botón prominente para confirmar y generar OT */
+  if(esProyectado){
+    accHtml+='<button class="plan-btn primary" onclick="planConfirmarTrabajo(\''+itemId+'\')" style="font-size:12px;background:var(--teal)">✅ Confirmar y Crear OT</button>';
+    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planAbrirReprog(\''+itemId+'\')" style="font-size:12px">📅 Mover Fecha</button>';
+  }
+
+  var canReprog=!esProyectado&&(esAbierta||esProgramada||esReprogramada||esPendiente||esEnEjec)&&reprog<1;
   if(canReprog){
     accHtml+='<button class="plan-btn primary" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planAbrirReprog(\''+itemId+'\')" style="font-size:12px">🔄 Reprogramar</button>';
   }
-  if(!esCerrada&&!esCancelada){
+  if(!esCerrada&&!esCancelada&&!esProyectado){
     /* Editar OT — navega al módulo OT pantalla de edición */
     accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planIrAEditarOT(\''+itemId+'\')" style="font-size:12px">✏️ Editar OT</button>';
     /* Cerrar OT — navega a resumen OT para validar y cerrar */
@@ -6909,6 +7068,114 @@ function planEnviarInforme(itemId){
   .catch(function(){alert('Error de conexión. Intenta de nuevo.');});
 }
 
+/* ===== CONFIRMAR TRABAJO PROYECTADO → CREAR OT ===== */
+function planConfirmarTrabajo(itemId){
+  /* Encuentra el item proyectado en Programación (trabajos cache) */
+  var item=null;
+  planTrabajosCache.forEach(function(x){if(String(x.id)===String(itemId))item=x;});
+  if(!item){
+    planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
+  }
+  if(!item){alert('No se encontró el trabajo proyectado.');return;}
+
+  var estadoLower=(item.Estado_OT||item.Estado||'').toLowerCase();
+  if(estadoLower!=='proyectado'&&estadoLower!=='proyectada'){
+    alert('Este trabajo ya fue confirmado o tiene OT creada.');return;
+  }
+
+  if(!confirm('¿Confirmar este trabajo y generar OT?\n\n'+
+    'Cliente: '+(item.Cliente||'—')+'\n'+
+    'Sucursal: '+(item.Sucursal||'—')+'\n'+
+    'Fecha: '+(item.Fecha_Programada||item.FechaProgramada||'—')+'\n'+
+    'Técnico: '+(item.Tecnico_Principal||item.Tecnico||'—')+'\n\n'+
+    'Se creará la OT y se activarán las reglas de candado.'))return;
+
+  /* Construir payload para CREATE_OT usando datos del trabajo existente */
+  var clienteNombre=item.Cliente||'';
+  var sucursalNombre=item.Sucursal||'';
+  var tecnicoNombre=item.Tecnico_Principal||item.Tecnico||'';
+  var tipo=item.Tipo_OT||item.TipoTrabajo||'Mantenimiento_Preventivo';
+  var fecha=item.Fecha_Programada||item.FechaProgramada||'';
+  var equipoNombres=item.Equipos||item.Equipo||'';
+  var durConfirm=item.Duracion||item.TiempoEstimado||'1';
+  var horaConfirm=item.HoraInicio||'08:00';
+
+  /* === Detección de conflictos al confirmar === */
+  var conflictoConf=planDetectarConflictos(tecnicoNombre,fecha,horaConfirm,durConfirm,itemId);
+  if(!planMostrarConflictos(conflictoConf,sucursalNombre))return;
+
+  /* Buscar IDs de cliente y sucursal en cache */
+  var clienteId='';
+  planClientesCache.forEach(function(c){
+    if((c.Title||c.Nombre||'')===clienteNombre)clienteId=String(c.id||c.Id);
+  });
+  var sucursalId='';
+  planSucursalesCache.forEach(function(s){
+    if((s.Title||s.Nombre||'')===sucursalNombre)sucursalId=String(s.id||s.Id);
+  });
+  var tecnicoId='';
+  Object.keys(planTecnicosMap).forEach(function(id){
+    if(planTecnicosMap[id]===tecnicoNombre)tecnicoId=id;
+  });
+
+  var payload={
+    action:'CREATE_OT',
+    payload:{
+      clienteId:clienteId,
+      sucursalId:sucursalId,
+      tecnicoId:tecnicoId,
+      tipo:tipo,
+      prioridad:item.Prioridad||'Normal',
+      origen:'Confirmación de Proyección',
+      fecha:fecha,
+      descripcion:sanTxt(item.NotasOperativas||item.Descripcion||'Trabajo confirmado desde proyección'),
+      equipos:[],/* Los equipos ya están en la programación existente */
+      registrado_por:session.nombre,
+      tituloTrabajo:sanTxt(item.Title||item.Titulo||tipo.replace(/_/g,' ')+' — '+clienteNombre),
+      clienteNombre:sanTxt(clienteNombre),
+      sucursalNombre:sanTxt(sucursalNombre),
+      tecnicoNombre:sanTxt(tecnicoNombre),
+      horaInicio:item.HoraInicio||'08:00',
+      duracion:item.Duracion||item.TiempoEstimado||'1',
+      prioridadTrabajo:(item.Prioridad==='Alta'||item.Prioridad==='Urgente'?'Urgente':'Normal'),
+      facturable:item.Facturable===true||item.Facturable==='true'||item.Facturable==='Si'?'Si':'No',
+      equipoNombres:sanTxt(equipoNombres),
+      cantidadEquipos:'1',
+      notasOperativas:sanTxt(item.NotasOperativas||''),
+      creadoPor:sanTxt(session.nombre||''),
+      /* Flag especial para que Make.com sepa que ya existe la entrada en Programación */
+      esConfirmacion:true,
+      programacionItemId:String(itemId)
+    }
+  };
+
+  /* También actualizar el estado de la entrada existente en Programación a "Programado" */
+  fetch(WEBHOOK_OT,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)
+  }).then(function(r){return r.json();}).then(function(resp){
+    /* Actualizar el estado de la entrada en Programación de Proyectado → Programado */
+    return fetch(WEBHOOK_OT,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        action:'UPDATE_TRABAJO',
+        id:itemId,
+        Estado:'Programado',
+        NotasOperativas:sanTxt('[CONFIRMADO '+new Date().toISOString().split('T')[0]+'] '+(item.NotasOperativas||''))
+      })
+    });
+  }).then(function(){
+    document.getElementById('planModalDetalle').style.display='none';
+    alert('✅ Trabajo confirmado y OT generada exitosamente.\nEl candado de reprogramación ahora está activo.');
+    planCargarDatos();
+  }).catch(function(err){
+    console.error('Error confirmando trabajo:',err);
+    alert('Error al confirmar. Verifica tu conexión e intenta de nuevo.');
+  });
+}
+
 /* ===== REPROGRAMACIÓN ===== */
 var planReprogItemId=null;
 var planReprogItemData=null;
@@ -6927,21 +7194,24 @@ function planAbrirReprog(itemId){
   planReprogItemData=t;
 
   var veces=parseInt(t.VecesReprogramado)||0;
+  var estadoR=(t.Estado_OT||t.Estado||'').toLowerCase();
+  var esProyR=estadoR==='proyectado'||estadoR==='proyectada';
   var info=document.getElementById('planReprogInfo');
-  info.innerHTML='<strong>OT:</strong> '+(t.OT||'—')+' · <strong>Cliente:</strong> '+(t.Cliente||'—')+'<br><strong>Fecha actual:</strong> '+(t.FechaProgramad||'—')+' · <strong>Técnico:</strong> '+(t.Tecnico||'—')+'<br><strong>Reprogramaciones previas:</strong> '+veces;
+  info.innerHTML=(esProyR?'<strong>📋 Proyección</strong>':'<strong>OT:</strong> '+(t.OT||'—'))+' · <strong>Cliente:</strong> '+(t.Cliente||'—')+'<br><strong>Fecha actual:</strong> '+(t.FechaProgramad||'—')+' · <strong>Técnico:</strong> '+(t.Tecnico||'—')+(esProyR?'<br><em style="color:#92400E">Las proyecciones pueden moverse sin límite.</em>':'<br><strong>Reprogramaciones previas:</strong> '+veces);
 
   var candadoMsg=document.getElementById('planReprogCandadoMsg');
   var form=document.getElementById('planReprogForm');
-  if(veces>=1||t.Candado===true||t.Candado==='true'){
+  if(!esProyR&&(veces>=1||t.Candado===true||t.Candado==='true')){
     candadoMsg.style.display='block';
     form.style.display='none';
   } else {
     candadoMsg.style.display='none';
     form.style.display='block';
-    /* Set min date to tomorrow */
-    var tom=new Date();tom.setDate(tom.getDate()+1);
+    /* Set min date — proyecciones: hoy; reales: mañana */
+    var minDate=new Date();
+    if(!esProyR)minDate.setDate(minDate.getDate()+1);
     document.getElementById('planReprogFecha').value='';
-    document.getElementById('planReprogFecha').min=tom.toISOString().split('T')[0];
+    document.getElementById('planReprogFecha').min=minDate.toISOString().split('T')[0];
     document.getElementById('planReprogMotivo').selectedIndex=0;
     document.getElementById('planReprogNota').value='';
   }
@@ -6961,12 +7231,29 @@ function planEjecutarReprog(){
   var t=planReprogItemData;
   if(!t){alert('Error: datos no disponibles.');return;}
 
-  /* Doble confirmación — advertencia de candado */
-  if(!confirm('⚠️ ADVERTENCIA: Esta tarea NO podrá ser reprogramada nuevamente después de esta vez.\n\n¿Deseas continuar con la reprogramación?'))return;
+  var tecReprog=t.Tecnico_Principal||t.Tecnico||'';
+  var durReprog=t.Duracion||t.TiempoEstimado||'1';
+  var horaReprog=t.HoraInicio||'08:00';
+  /* Skip para Proyectados: sin candado, sin confirmación de advertencia */
+  var estadoReprog=(t.Estado_OT||t.Estado||'').toLowerCase();
+  var esProy=estadoReprog==='proyectado'||estadoReprog==='proyectada';
 
-  var veces=(parseInt(t.VecesReprogramado)||0)+1;
-  var candado=veces>=1;
-  var notaFull='[REPROG '+new Date().toISOString().split('T')[0]+'] '+motivo+(nota?' — '+nota:'');
+  /* === Detección de conflictos === */
+  var conflictoReprog=planDetectarConflictos(tecReprog,fecha,horaReprog,durReprog,planReprogItemId);
+  var sucReprog=t.Sucursal||'';
+  if(!planMostrarConflictos(conflictoReprog,sucReprog))return;
+
+  if(!esProy){
+    /* Doble confirmación — advertencia de candado (solo para items reales, no proyectados) */
+    if(!confirm('⚠️ ADVERTENCIA: Esta tarea NO podrá ser reprogramada nuevamente después de esta vez.\n\n¿Deseas continuar con la reprogramación?'))return;
+  }
+
+  /* Proyectados: sin candado, sin incrementar reprogramaciones, mantener estado */
+  var veces=esProy?0:((parseInt(t.VecesReprogramado)||0)+1);
+  var candado=esProy?false:(veces>=1);
+  var notaFull=esProy?
+    '[MOVIDO '+new Date().toISOString().split('T')[0]+'] '+motivo+(nota?' — '+nota:''):
+    '[REPROG '+new Date().toISOString().split('T')[0]+'] '+motivo+(nota?' — '+nota:'');
   if(t.NotasOperativas)notaFull=t.NotasOperativas+' | '+notaFull;
 
   var payload={
@@ -6976,7 +7263,7 @@ function planEjecutarReprog(){
     VecesReprogramado:String(veces),
     Candado:candado,
     NotasOperativas:sanTxt(notaFull),
-    Estado:'Reprogramada'
+    Estado:esProy?'Proyectado':'Reprogramada'
   };
 
   var btns=document.querySelectorAll('#planReprogForm button');
@@ -6986,7 +7273,9 @@ function planEjecutarReprog(){
   .then(function(r){return r.json();})
   .then(function(res){
     planCerrarReprog();
-    alert('✅ Trabajo reprogramado a '+fecha+(candado?' (🔒 candado aplicado)':''));
+    alert(esProy?
+      '📅 Proyección movida a '+fecha+' (sin candado — puede moverse nuevamente).':
+      '✅ Trabajo reprogramado a '+fecha+(candado?' (🔒 candado aplicado)':''));
     /* Update local cache */
     planTrabajosCache.forEach(function(x){
       if(String(x.id)===String(planReprogItemId)){
@@ -6994,7 +7283,7 @@ function planEjecutarReprog(){
         x.VecesReprogramado=String(veces);
         x.Candado=candado;
         x.NotasOperativas=notaFull;
-        x.Estado='Reprogramada';
+        x.Estado=esProy?'Proyectado':'Reprogramada';
       }
     });
     planRenderAll();
@@ -7004,6 +7293,152 @@ function planEjecutarReprog(){
     btns.forEach(function(b){b.disabled=false;});
   });
 }
+
+/* ====== MOTOR DE DETECCIÓN DE CONFLICTOS ====== */
+function planDetectarConflictos(tecnicoNombre,fecha,horaInicio,duracionHoras,excludeItemId){
+  /*
+   * Retorna: {conflictos:[], advertencias:[], bloqueante:bool}
+   * - conflictos = errores que BLOQUEAN (solapamiento horario)
+   * - advertencias = warnings que se muestran pero permiten continuar
+   * excludeItemId: si se reprograma un item, excluir ese item de la comparación
+   */
+  var resultado={conflictos:[],advertencias:[],bloqueante:false};
+  if(!tecnicoNombre||!fecha)return resultado;
+
+  var fechaObj=new Date(fecha+'T00:00:00');
+  var fechaStr=fechaObj.toISOString().split('T')[0];
+
+  /* Parsear hora de inicio y fin del nuevo trabajo */
+  var hParts=(horaInicio||'08:00').split(':');
+  var nuevaInicio=parseInt(hParts[0])*60+parseInt(hParts[1]||0);
+  var durMin=Math.round(parseFloat(duracionHoras||1)*60);
+  var nuevaFin=nuevaInicio+durMin;
+
+  /* Buscar todos los trabajos del mismo técnico en la misma fecha */
+  var allItems=planGetAllItems();
+  var mismoTecFecha=allItems.filter(function(ot){
+    if(excludeItemId&&String(ot.id)===String(excludeItemId))return false;
+    var tec=ot.Tecnico_Principal||ot.Tecnico||'';
+    if(tec!==tecnicoNombre)return false;
+    var fp=ot.Fecha_Programada||ot.FechaProgramada;
+    if(!fp)return false;
+    var fd=new Date(fp);
+    var fdStr=fd.toISOString().split('T')[0];
+    if(fdStr!==fechaStr)return false;
+    /* Excluir cancelados y cerrados */
+    var est=(ot.Estado_OT||ot.Estado||'').toLowerCase();
+    if(est==='cancelada'||est==='cancelado'||est==='cerrada'||est==='cerrado')return false;
+    return true;
+  });
+
+  /* 1. Detectar solapamiento de horarios */
+  mismoTecFecha.forEach(function(ot){
+    var otHora=ot.HoraInicio||'08:00';
+    var otParts=otHora.split(':');
+    var otInicio=parseInt(otParts[0])*60+parseInt(otParts[1]||0);
+    var otDur=Math.round(parseFloat(ot.Duracion||ot.TiempoEstimado||1)*60);
+    var otFin=otInicio+otDur;
+    /* Hay solapamiento si nuevaInicio<otFin Y nuevaFin>otInicio */
+    if(nuevaInicio<otFin&&nuevaFin>otInicio){
+      var titulo=ot.Title||ot.Titulo||'Trabajo';
+      var cliente=ot.Cliente||'';
+      resultado.conflictos.push('⛔ Solapamiento con "'+titulo+'" ('+cliente+') de '+otHora+' a '+formatMinToHHMM(otFin)+'. El técnico ya está ocupado en ese horario.');
+      resultado.bloqueante=true;
+    }
+  });
+
+  /* 2. Carga diaria >8 horas = advertencia */
+  var totalMinDia=durMin;
+  mismoTecFecha.forEach(function(ot){
+    totalMinDia+=Math.round(parseFloat(ot.Duracion||ot.TiempoEstimado||1)*60);
+  });
+  if(totalMinDia>480){
+    resultado.advertencias.push('⚠️ Carga diaria excesiva: '+tecnicoNombre+' tendría '+(totalMinDia/60).toFixed(1)+' horas programadas el '+fechaStr+' (límite recomendado: 8h).');
+  }
+
+  /* 3. Desplazamiento entre sucursales — advertencia */
+  var sucursalNueva=null;/* Se pasa externamente si es necesario */
+  if(mismoTecFecha.length>0){
+    var sucursalesDelDia={};
+    mismoTecFecha.forEach(function(ot){
+      var suc=ot.Sucursal||'';
+      if(suc)sucursalesDelDia[suc]=true;
+    });
+    /* Si hay más de una sucursal diferente en el mismo día */
+    var sucursalesList=Object.keys(sucursalesDelDia);
+    if(sucursalesList.length>=1){
+      /* La nueva sucursal se detecta del contexto del formulario */
+      resultado._sucursalesExistentes=sucursalesList;
+    }
+  }
+
+  /* 4. Trabajos en la misma semana — info de contexto */
+  var lunesSemana=new Date(fechaObj);
+  var dia=lunesSemana.getDay();
+  lunesSemana.setDate(lunesSemana.getDate()-(dia===0?6:dia-1));
+  lunesSemana.setHours(0,0,0,0);
+  var domingoSemana=new Date(lunesSemana);
+  domingoSemana.setDate(domingoSemana.getDate()+6);
+  domingoSemana.setHours(23,59,59,999);
+  var trabajosSemana=allItems.filter(function(ot){
+    if(excludeItemId&&String(ot.id)===String(excludeItemId))return false;
+    var tec=ot.Tecnico_Principal||ot.Tecnico||'';
+    if(tec!==tecnicoNombre)return false;
+    var fp=ot.Fecha_Programada||ot.FechaProgramada;
+    if(!fp)return false;
+    var fd=new Date(fp);
+    if(fd>=lunesSemana&&fd<=domingoSemana){
+      var est=(ot.Estado_OT||ot.Estado||'').toLowerCase();
+      if(est!=='cancelada'&&est!=='cancelado'&&est!=='cerrada'&&est!=='cerrado')return true;
+    }
+    return false;
+  });
+  var horasSemana=(durMin/60);
+  trabajosSemana.forEach(function(ot){horasSemana+=parseFloat(ot.Duracion||ot.TiempoEstimado||1);});
+  if(horasSemana>40){
+    resultado.advertencias.push('⚠️ Semana cargada: '+tecnicoNombre+' acumula '+horasSemana.toFixed(1)+' horas esta semana (>40h).');
+  }
+
+  return resultado;
+}
+
+function formatMinToHHMM(minutos){
+  var h=Math.floor(minutos/60);
+  var m=minutos%60;
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+}
+
+function planMostrarConflictos(resultado,sucursalNueva){
+  /* Verificar desplazamiento con la sucursal del nuevo trabajo */
+  if(sucursalNueva&&resultado._sucursalesExistentes){
+    var existentes=resultado._sucursalesExistentes;
+    var hayOtraSuc=existentes.some(function(s){return s!==sucursalNueva;});
+    if(hayOtraSuc){
+      resultado.advertencias.push('🚗 Desplazamiento: el técnico tiene trabajos en otras sucursales ese día ('+existentes.join(', ')+') — considere tiempo de traslado.');
+    }
+  }
+
+  if(resultado.conflictos.length===0&&resultado.advertencias.length===0)return true;
+
+  var msg='';
+  if(resultado.conflictos.length>0){
+    msg+='🚫 CONFLICTOS DETECTADOS (bloquean la operación):\n\n';
+    resultado.conflictos.forEach(function(c){msg+=c+'\n\n';});
+  }
+  if(resultado.advertencias.length>0){
+    if(msg)msg+='\n';
+    msg+='⚠️ ADVERTENCIAS:\n\n';
+    resultado.advertencias.forEach(function(a){msg+=a+'\n\n';});
+  }
+
+  if(resultado.bloqueante){
+    alert(msg+'\n\nDebe resolver los conflictos antes de continuar. Ajuste el horario o asigne otro técnico.');
+    return false;
+  }else{
+    return confirm(msg+'\n¿Desea continuar de todas formas?');
+  }
+}
+/* ====== FIN MOTOR DE CONFLICTOS ====== */
 
 function planRenderCalendario(){
   var dates=planGetWeekDates();
@@ -7051,7 +7486,10 @@ function planRenderCalendario(){
           var sucursal=ot.Sucursal||'';
           var celTxt=sucursal?(cliente+' - '+sucursal):cliente;
           if(celTxt.length>25)celTxt=celTxt.substring(0,23)+'…';
-          html+='<div class="plan-cal-item '+tipo+'" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer" title="'+(ot.Title||ot.Titulo||'')+' — '+(ot.Tecnico_Principal||ot.Tecnico||'')+'">'+celTxt+'</div>';
+          var estadoCal=(ot.Estado_OT||ot.Estado||'').toLowerCase();
+          var esProy=estadoCal==='proyectado'||estadoCal==='proyectada';
+          var proyStyle=esProy?' border:1px dashed #D97706;background:#FEF3C7;color:#92400E;opacity:.85':'';
+          html+='<div class="plan-cal-item '+tipo+'" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer'+proyStyle+'" title="'+(esProy?'📋 PROYECTADO — ':'')+''+(ot.Title||ot.Titulo||'')+' — '+(ot.Tecnico_Principal||ot.Tecnico||'')+'">'+celTxt+'</div>';
         }
       });
       html+='</div>';
@@ -7100,7 +7538,12 @@ function planRenderTablaOTs(){
     if(planFiltroEstado!=='todas'){
       var filtro=planFiltroEstado.toLowerCase();
       if(filtro==='vencida'&&!esVencida)return false;
-      if(filtro!=='vencida'&&estado!==filtro)return false;
+      if(filtro!=='vencida'){
+        /* Normalizar género para comparación */
+        var eNorm=estado.replace(/[oa]$/,'');
+        var fNorm=filtro.replace(/[oa]$/,'');
+        if(eNorm!==fNorm)return false;
+      }
     }
     if(search){
       var txt=((ot.Title||ot.Titulo||'')+(ot.Cliente||'')+(ot.Tecnico_Principal||ot.Tecnico||'')).toLowerCase();
@@ -7134,19 +7577,20 @@ function planRenderTablaOTs(){
     var _esEjec=estadoLower==='en ejecución'||estadoLower==='en ejecucion';
     var _esCerr=estadoLower==='cerrada'||estadoLower==='cerrado';
     var _esCanc=estadoLower==='cancelada'||estadoLower==='cancelado';
+    var _esProy=estadoLower==='proyectado'||estadoLower==='proyectada';
     if(fpd&&(_esAb||_esPr)){
       var fdd=new Date(fpd);
       if(fdd<hoy&&(hoy-fdd)>86400000){estadoLower='vencida';estado='Vencida';}
     }
-    var estadoBadge=(_esAb||_esPr)?'programada':estadoLower;
+    var estadoBadge=_esProy?'proyectado':((_esAb||_esPr)?'programada':estadoLower);
     var reprog=parseInt(ot.VecesReprogramado||ot.Reprogramaciones||0);
-    var reprogHtml=reprog>0?'<span class="plan-badge candado">🔒</span>':'—';
-    /* Botón reprogramar: para trabajos o OTs abiertas/programadas, sin candado */
-    var canReprog=(_esAb||_esPr||_esRep||_esPen||_esEjec)&&reprog<1;
-    var reprogBtn=canReprog?'<button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px;margin-left:4px" title="Reprogramar">🔄</button>':'';
+    var reprogHtml=_esProy?'<span style="font-size:9px;color:#92400E">sin candado</span>':(reprog>0?'<span class="plan-badge candado">🔒</span>':'—');
+    /* Botón reprogramar: proyectados siempre pueden moverse; otros con restricción */
+    var canReprog=_esProy||(((_esAb||_esPr||_esRep||_esPen||_esEjec)&&reprog<1));
+    var reprogBtn=canReprog?'<button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px;margin-left:4px" title="'+(_esProy?'Mover fecha':'Reprogramar')+'">'+(_esProy?'📅':'🔄')+'</button>':'';
 
-    html+='<tr'+(_esCerr||_esCanc?' style="opacity:.6"':'')+'>';
-    var srcTag=ot._mergedTitle?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':(ot._source==='trabajo'?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':'');
+    html+='<tr'+(_esCerr||_esCanc?' style="opacity:.6"':(_esProy?' style="background:#FFFBEB"':''))+'>';
+    var srcTag=_esProy?' <span style="font-size:9px;background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:3px;border:1px dashed #D97706">PROY</span>':(ot._mergedTitle?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':(ot._source==='trabajo'?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':''));
     html+='<td><span class="plan-ot-link" onclick="planVerDetalle(\''+ot.id+'\')">'+titulo+'</span>'+srcTag+'</td>';
     html+='<td><span class="plan-badge '+tipoBadge+'">'+tipo+'</span></td>';
     html+='<td>'+cliente+'</td>';
@@ -7807,7 +8251,25 @@ function planResetModal(){
   var est=document.getElementById('planModalEstRows');if(est)est.innerHTML='<div class="plan-est-row"><span>Seleccione tipo y equipo</span><span>—</span></div>';
 }
 
-/* Create work (Coordinadora: programs directly via CREATE_OT) */
+function planActualizarModoCreacion(){
+  var modo=document.querySelector('input[name="planModoCreacion"]:checked').value;
+  var btn=document.getElementById('planBtnCrear');
+  var confLabel=document.getElementById('planModoConfLabel');
+  var proyLabel=document.getElementById('planModoProyLabel');
+  if(modo==='proyectar'){
+    btn.textContent='📋 Proyectar Trabajo';
+    btn.style.background='#92400E';
+    proyLabel.style.borderColor='#92400E';proyLabel.style.background='#FEF3C7';
+    confLabel.style.borderColor='var(--border)';confLabel.style.background='var(--white)';
+  }else{
+    btn.textContent='✓ Programar y Generar OT';
+    btn.style.background='';
+    confLabel.style.borderColor='var(--teal)';confLabel.style.background='var(--teal-light)';
+    proyLabel.style.borderColor='var(--border)';proyLabel.style.background='var(--white)';
+  }
+}
+
+/* Create work (Coordinadora: programs directly via CREATE_OT or projects without OT) */
 function planCrearTrabajo(){
   var clienteId=document.getElementById('planModalCliente').value;
   var sucursalId=document.getElementById('planModalSucursal').value;
@@ -7836,38 +8298,54 @@ function planCrearTrabajo(){
   var horaInicio=document.getElementById('planModalHora')?document.getElementById('planModalHora').value:'08:00';
   var duracion=String(window.planUltimaEstimacion||planEquiposSeleccionados.length||1);
 
-  var payload={
-    action:'CREATE_OT',
-    payload:{
-      clienteId:clienteId,
-      sucursalId:sucursalId,
-      tecnicoId:tecnicoId,
-      tipo:tipo,
-      prioridad:prioridad,
-      origen:'Trabajo Programado',
-      fecha:fecha,
-      descripcion:sanTxt(desc||'Trabajo programado desde módulo de planificación'),
-      equipos:planEquiposSeleccionados.map(function(e){return {id:e.id,nombre:e.nombre};}),
-      registrado_por:session.nombre,
-      /* Campos para Programacion (se crean en la misma ruta CREATE_OT) */
-      tituloTrabajo:sanTxt(tipo.replace(/_/g,' ')+' — '+clienteNombre+' — '+sucursalNombre),
-      clienteNombre:sanTxt(clienteNombre),
-      sucursalNombre:sanTxt(sucursalNombre),
-      tecnicoNombre:sanTxt(tecnicoNombre),
-      horaInicio:horaInicio,
-      duracion:duracion,
-      prioridadTrabajo:(prioridad==='Alta'?'Urgente':'Normal'),
-      facturable:facturable,
-      equipoNombres:sanTxt(equiposNombres),
-      cantidadEquipos:String(planEquiposSeleccionados.length),
-      notasOperativas:sanTxt(desc||''),
-      creadoPor:sanTxt(session.nombre||'')
-    }
+  /* Determinar modo: proyectar (sin OT) o confirmar (con OT) */
+  var modoRadio=document.querySelector('input[name="planModoCreacion"]:checked');
+  var modoCreacion=modoRadio?modoRadio.value:'confirmar';
+  var esProyeccion=(modoCreacion==='proyectar');
+
+  var payloadBase={
+    clienteId:clienteId,
+    sucursalId:sucursalId,
+    tecnicoId:tecnicoId,
+    tipo:tipo,
+    prioridad:prioridad,
+    origen:'Trabajo Programado',
+    fecha:fecha,
+    descripcion:sanTxt(desc||'Trabajo programado desde módulo de planificación'),
+    equipos:planEquiposSeleccionados.map(function(e){return {id:e.id,nombre:e.nombre};}),
+    registrado_por:session.nombre,
+    /* Campos para Programacion */
+    tituloTrabajo:sanTxt(tipo.replace(/_/g,' ')+' — '+clienteNombre+' — '+sucursalNombre),
+    clienteNombre:sanTxt(clienteNombre),
+    sucursalNombre:sanTxt(sucursalNombre),
+    tecnicoNombre:sanTxt(tecnicoNombre),
+    horaInicio:horaInicio,
+    duracion:duracion,
+    prioridadTrabajo:(prioridad==='Alta'?'Urgente':'Normal'),
+    facturable:facturable,
+    equipoNombres:sanTxt(equiposNombres),
+    cantidadEquipos:String(planEquiposSeleccionados.length),
+    notasOperativas:sanTxt(desc||''),
+    creadoPor:sanTxt(session.nombre||'')
   };
 
-  var btn=event.target;
+  /* === Detección de conflictos === */
+  var conflictoResult=planDetectarConflictos(tecnicoNombre,fecha,horaInicio,duracion,null);
+  if(!planMostrarConflictos(conflictoResult,sucursalNombre))return;
+
+  var payload;
+  if(esProyeccion){
+    /* Solo crear en Programación con estado Proyectado — SIN crear OT */
+    payload={action:'CREATE_PROYECCION',payload:payloadBase};
+    payloadBase.estadoInicial='Proyectado';
+  }else{
+    /* Crear OT + Programación (flujo actual) */
+    payload={action:'CREATE_OT',payload:payloadBase};
+  }
+
+  var btn=document.getElementById('planBtnCrear');
   btn.disabled=true;
-  btn.textContent='Creando OT...';
+  btn.textContent=esProyeccion?'Proyectando...':'Creando OT...';
 
   fetch(WEBHOOK_OT,{
     method:'POST',
@@ -7875,7 +8353,7 @@ function planCrearTrabajo(){
     body:JSON.stringify(payload)
   }).then(function(r){return r.json();}).then(function(resp){
     btn.disabled=false;
-    btn.textContent='✓ Programar y Generar OT';
+    planActualizarModoCreacion();
     planCerrarModal();
     /* If this was triggered from a solicitud approval, mark it resolved */
     if(planSolicitudAprobandoId){
@@ -7887,16 +8365,16 @@ function planCrearTrabajo(){
           itemId:solIdTemp,
           resueltaPor:sanTxt(session.nombre||''),
           fechaResolucion:new Date().toISOString(),
-          notaResolucion:'APROBADA — Trabajo programado para '+fecha
+          notaResolucion:(esProyeccion?'PROYECTADA':'APROBADA')+' — Trabajo programado para '+fecha
         }
       })}).catch(function(e){console.error('Error marcando solicitud:',e);});
     }
-    alert('✅ OT y trabajo creados exitosamente.');
+    alert(esProyeccion?'📋 Trabajo proyectado exitosamente. Podrás confirmarlo y generar OT cuando el cliente confirme.':'✅ OT y trabajo creados exitosamente.');
     planCargarDatos();
   }).catch(function(err){
     btn.disabled=false;
-    btn.textContent='✓ Programar y Generar OT';
-    console.error('Error creando OT/trabajo:',err);
+    planActualizarModoCreacion();
+    console.error('Error creando:',err);
     alert('Error al crear. Verifica tu conexión e intenta de nuevo.');
   });
 }
