@@ -7832,6 +7832,9 @@ function planCrearTrabajo(){
 
   var equiposNombres=planEquiposSeleccionados.map(function(e){return e.nombre;}).join(', ');
 
+  var horaInicio=document.getElementById('planModalHora')?document.getElementById('planModalHora').value:'08:00';
+  var duracion=String(window.planUltimaEstimacion||planEquiposSeleccionados.length||1);
+
   var payload={
     action:'CREATE_OT',
     payload:{
@@ -7844,7 +7847,20 @@ function planCrearTrabajo(){
       fecha:fecha,
       descripcion:sanTxt(desc||'Trabajo programado desde módulo de planificación'),
       equipos:planEquiposSeleccionados.map(function(e){return {id:e.id,nombre:e.nombre};}),
-      registrado_por:session.nombre
+      registrado_por:session.nombre,
+      /* Campos para Programacion (se crean en la misma ruta CREATE_OT) */
+      tituloTrabajo:sanTxt(tipo.replace(/_/g,' ')+' — '+clienteNombre+' — '+sucursalNombre),
+      clienteNombre:sanTxt(clienteNombre),
+      sucursalNombre:sanTxt(sucursalNombre),
+      tecnicoNombre:sanTxt(tecnicoNombre),
+      horaInicio:horaInicio,
+      duracion:duracion,
+      prioridadTrabajo:(prioridad==='Alta'?'Urgente':'Normal'),
+      facturable:facturable,
+      equipoNombres:sanTxt(equiposNombres),
+      cantidadEquipos:String(planEquiposSeleccionados.length),
+      notasOperativas:sanTxt(desc||''),
+      creadoPor:sanTxt(session.nombre||'')
     }
   };
 
@@ -7857,32 +7873,6 @@ function planCrearTrabajo(){
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify(payload)
   }).then(function(r){return r.json();}).then(function(resp){
-    /* OT creada — ahora crear trabajo en Programacion */
-    var trabajoPayload={
-      action:'CREATE_TRABAJO',
-      payload:{
-        titulo:sanTxt(tipo.replace(/_/g,' ')+' — '+clienteNombre+' — '+sucursalNombre),
-        otNumero:'OT-PORTAL',
-        cliente:sanTxt(clienteNombre),
-        sucursal:sanTxt(sucursalNombre),
-        tipoTrabajo:tipo,
-        tecnico:sanTxt(tecnicoNombre),
-        fechaProgramada:fecha,
-        horaInicio:document.getElementById('planModalHora')?document.getElementById('planModalHora').value:'08:00',
-        duracion:String(window.planUltimaEstimacion||planEquiposSeleccionados.length||1),
-        prioridad:(prioridad==='Alta'?'Urgente':'Normal'),
-        facturable:facturable,
-        equipo:sanTxt(equiposNombres),
-        cantidadEquipos:String(planEquiposSeleccionados.length),
-        notasConfirmadas:'',
-        notasOperativas:sanTxt(desc||''),
-        descripcionTrabajo:sanTxt(desc||''),
-        creadoPor:sanTxt(session.nombre||''),
-        incluyeTraslado:'No'
-      }
-    };
-    return fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(trabajoPayload)});
-  }).then(function(r){return r.text();}).then(function(){
     btn.disabled=false;
     btn.textContent='✓ Programar y Generar OT';
     planCerrarModal();
