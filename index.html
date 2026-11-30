@@ -7118,21 +7118,29 @@ function planConfirmarTrabajo(itemId){
     if(planTecnicosMap[id]===tecnicoNombre)tecnicoId=id;
   });
 
-  /* Recuperar IDs de equipos desde cache usando los nombres guardados en Programacion.
-     IMPORTANTE: filtrar por clienteId para no tomar equipos de otros clientes con el mismo nombre */
+  /* Recuperar IDs de equipos desde cache filtrando por cliente+sucursal */
   var equiposArr=[];
-  if(equipoNombres){
+  if(equipoNombres && clienteId){
     var nombresArr=equipoNombres.split(',').map(function(n){return n.trim();});
     nombresArr.forEach(function(nombre){
       if(!nombre)return;
+      var encontrado=false;
       planEquiposCache.forEach(function(eq){
+        if(encontrado)return;
         var eqNombre=eq.Title||eq.Nombre||'';
         var eqCliId=String(eq.ClienteLookupId||eq.ClienteId||'');
-        if(eqNombre===nombre && (!clienteId || eqCliId===clienteId)){
+        var eqSucId=String(eq.SucursalIDLookupId||eq.SucursalLookupId||eq.SucursalId||'');
+        if(eqNombre===nombre && eqCliId===clienteId && (!sucursalId || eqSucId===sucursalId)){
           equiposArr.push({id:String(eq.id||eq.Id),nombre:eqNombre});
+          encontrado=true;
         }
       });
     });
+  }
+  /* Candado: si el array tiene más de 20 equipos, algo está mal — no enviar */
+  if(equiposArr.length>20){
+    alert('⚠️ Error: se detectaron '+equiposArr.length+' equipos. Esto no es normal. Operación cancelada.');
+    return;
   }
 
   var payload={
