@@ -2595,7 +2595,7 @@ function cotCargarOTs(){
 
 function cotSetEstado(estado){
   cotEstadoFiltro=estado;
-  var estados=['','Abierta','En ejecucion','Pendiente Informe','Pendiente cierre','Cerrada'];
+  var estados=['','Abierta','En ejecucion','Pendiente Informe','Pendiente cierre','Cerrada','Facturada'];
   estados.forEach(function(e,i){
     var btn=document.getElementById('cotF'+i);
     if(!btn) return;
@@ -2628,7 +2628,7 @@ function cotRenderLista(){
     return pasaEstado&&pasaBusqueda;
   });
   if(!lista.length){document.getElementById('cotListaOTs').innerHTML='<div class="empty-state">Sin OTs.</div>';return;}
-  var badgeMap={'Abierta':'badge-open','En ejecucion':'badge-exec','En ejecución':'badge-exec','Pendiente Informe':'badge-pend','Pendiente cierre':'badge-pend','Cerrada':'badge-closed','Facturada':'badge-closed'};
+  var badgeMap={'Abierta':'badge-open','En ejecucion':'badge-exec','En ejecución':'badge-exec','Pendiente Informe':'badge-pend','Pendiente cierre':'badge-pend','Cerrada':'badge-closed','Facturada':'badge-fact'};
   var html='';
   lista.forEach(function(o){
     var badge=badgeMap[o.Estado||'']||'badge-open';
@@ -2637,7 +2637,7 @@ function cotRenderLista(){
     var est=o.Estado||'-';
     html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">';
     html+='<span style="font-size:13px;font-weight:600;color:var(--text)">'+(o.Title||'-')+'</span>';
-    html+='<span style="font-size:10px;padding:3px 10px;border-radius:99px;font-weight:500;background:'+(badge==='badge-open'?'#FEF3C7':badge==='badge-exec'?'#DBEAFE':badge==='badge-pend'?'#FEE2E2':'#D1FAE5')+';color:'+(badge==='badge-open'?'#92400E':badge==='badge-exec'?'#1E40AF':badge==='badge-pend'?'#991B1B':'#065F46')+'">'+est+'</span>';
+    html+='<span style="font-size:10px;padding:3px 10px;border-radius:99px;font-weight:500;background:'+(badge==='badge-open'?'#FEF3C7':badge==='badge-exec'?'#DBEAFE':badge==='badge-pend'?'#FEE2E2':badge==='badge-fact'?'#CFFAFE':'#D1FAE5')+';color:'+(badge==='badge-open'?'#92400E':badge==='badge-exec'?'#1E40AF':badge==='badge-pend'?'#991B1B':badge==='badge-fact'?'#155E75':'#065F46')+'">'+est+'</span>';
     html+='</div>';
     var clienteNom=(cotClientesMap[o.ClienteLookupId]||'Sin cliente').replace(/—/g,'-');
     var sucursalNom=(cotSucursalesMap[o.SucursalLookupId]||'').replace(/—/g,'-');
@@ -2795,11 +2795,17 @@ function cotGuardarEdicion(){
   var desc=document.getElementById('cotEditDesc').value.trim();
   var btn=document.querySelector('#cotPanelEditar .submit-btn');
   btn.disabled=true;btn.textContent='Guardando...';
+  var payload={otId:ot.id||ot.ID,estado:estado,fechaProg:fechaProg,fechaEjec:fechaEjec,descripcion:desc};
+  if(tecnicoId) payload.tecnicoId=tecnicoId;
   fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     action:'UPDATE_OT',
-    payload:{otId:ot.id||ot.ID,estado:estado,tecnicoId:tecnicoId,fechaProg:fechaProg,fechaEjec:fechaEjec,descripcion:desc}
+    payload:payload
   })})
-  .then(function(r){return r.json();})
+  .then(function(r){
+    var ct=r.headers.get('content-type')||'';
+    if(ct.indexOf('application/json')!==-1) return r.json();
+    return r.text().then(function(t){console.error('UPDATE_OT respuesta no-JSON:',t);return {ok:false,error:t};});
+  })
   .then(function(data){
     if(data.ok){
       alert('OT actualizada.');btn.disabled=false;btn.textContent='Guardar cambios';
@@ -2817,7 +2823,7 @@ function cotGuardarEdicion(){
     }
     else{alert('Error al guardar.');btn.disabled=false;btn.textContent='Guardar cambios';}
   })
-  .catch(function(){alert('Error de conexion.');btn.disabled=false;btn.textContent='Guardar cambios';});
+  .catch(function(err){alert('Error de conexion: '+(err.message||err));console.error('UPDATE_OT error:',err);btn.disabled=false;btn.textContent='Guardar cambios';});
 }
 
 function cotCerrarOT(){
@@ -3759,6 +3765,7 @@ function renderModuloOTs(){
         <button onclick="cotSetEstado('Pendiente Informe')" id="cotF3" style="padding:8px 14px;border:none;background:none;font-size:12px;color:var(--text-muted);border-bottom:2px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap">Pend. informe</button>
         <button onclick="cotSetEstado('Pendiente cierre')" id="cotF4" style="padding:8px 14px;border:none;background:none;font-size:12px;color:var(--text-muted);border-bottom:2px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap">Pend. cierre</button>
         <button onclick="cotSetEstado('Cerrada')" id="cotF5" style="padding:8px 14px;border:none;background:none;font-size:12px;color:var(--text-muted);border-bottom:2px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap">Cerrada</button>
+        <button onclick="cotSetEstado('Facturada')" id="cotF6" style="padding:8px 14px;border:none;background:none;font-size:12px;color:var(--text-muted);border-bottom:2px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap">💲 Facturada</button>
       </div>
       <div id="cotListaOTs"><div class="empty-state">Cargando OTs...</div></div>
     </div>
@@ -3786,6 +3793,8 @@ function renderModuloOTs(){
           <option value="En ejecucion">En ejecucion</option>
           <option value="Pendiente Informe">Pendiente Informe</option>
           <option value="Pendiente cierre">Pendiente cierre</option>
+          <option value="Cerrada">Cerrada</option>
+          <option value="Facturada">Facturada</option>
         </select>
         <span class="field-label" style="margin-top:12px">Tecnico principal</span>
         <select id="cotEditTecnico"></select>
