@@ -2801,11 +2801,8 @@ function cotGuardarEdicion(){
     action:'UPDATE_OT',
     payload:payload
   })})
-  .then(function(r){
-    var ct=r.headers.get('content-type')||'';
-    if(ct.indexOf('application/json')!==-1) return r.json();
-    return r.text().then(function(t){console.error('UPDATE_OT respuesta no-JSON:',t);return {ok:false,error:t};});
-  })
+  .then(function(r){return r.text();})
+  .then(function(txt){try{return JSON.parse(txt);}catch(e){return {ok:false,error:txt};}})
   .then(function(data){
     if(data.ok){
       alert('OT actualizada.');btn.disabled=false;btn.textContent='Guardar cambios';
