@@ -509,6 +509,7 @@ textarea{min-height:90px;resize:vertical}
 .plan-badge.vencida{background:var(--red-bg);color:var(--red-text)}
 .plan-badge.reprogramada{background:#EDE9FE;color:#5B21B6}
 .plan-badge.cerrada{background:var(--gray-bg);color:var(--text-muted)}
+.plan-badge.facturada{background:#CFFAFE;color:#155E75}
 .plan-badge.aprobada{background:var(--green-bg);color:var(--green-text)}
 .plan-badge.rechazada{background:var(--red-bg);color:var(--red-text)}
 .plan-badge.nueva{background:var(--blue-bg);color:var(--blue-text)}
@@ -5528,6 +5529,7 @@ abrirSolicitud=function(tipo){
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Programada')">Programadas</button>
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Proyectado')" style="border-color:#D97706;color:#92400E">📋 Proyectados</button>
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Ejecutada')">Ejecutadas</button>
+        <button class="plan-filter-chip" onclick="planFiltroChip(this,'Facturada')" style="border-color:#06B6D4;color:#155E75">💲 Facturadas</button>
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Vencida')">Vencidas</button>
         <button class="plan-filter-chip" onclick="planFiltroChip(this,'Cancelada')">Canceladas</button>
       </div>
@@ -7490,8 +7492,10 @@ function planRenderCalendario(){
           if(celTxt.length>25)celTxt=celTxt.substring(0,23)+'…';
           var estadoCal=(ot.Estado_OT||ot.Estado||'').toLowerCase();
           var esProy=estadoCal==='proyectado'||estadoCal==='proyectada';
-          var proyStyle=esProy?' border:1px dashed #D97706;background:#FEF3C7;color:#92400E;opacity:.85':'';
-          html+='<div class="plan-cal-item '+tipo+'" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer'+proyStyle+'" title="'+(esProy?'📋 PROYECTADO — ':'')+''+(ot.Title||ot.Titulo||'')+' — '+(ot.Tecnico_Principal||ot.Tecnico||'')+'">'+celTxt+'</div>';
+          var esFact=estadoCal==='facturada'||estadoCal==='facturado';
+          var calStyle=esFact?' border:1px solid #06B6D4;background:#CFFAFE;color:#155E75':(esProy?' border:1px dashed #D97706;background:#FEF3C7;color:#92400E;opacity:.85':'');
+          var calTitle=esFact?'💲 FACTURADA — ':(esProy?'📋 PROYECTADO — ':'');
+          html+='<div class="plan-cal-item '+tipo+'" onclick="planVerDetalle(\''+ot.id+'\')" style="cursor:pointer'+calStyle+'" title="'+calTitle+''+(ot.Title||ot.Titulo||'')+' — '+(ot.Tecnico_Principal||ot.Tecnico||'')+'">'+celTxt+'</div>';
         }
       });
       html+='</div>';
@@ -7580,19 +7584,20 @@ function planRenderTablaOTs(){
     var _esCerr=estadoLower==='cerrada'||estadoLower==='cerrado';
     var _esCanc=estadoLower==='cancelada'||estadoLower==='cancelado';
     var _esProy=estadoLower==='proyectado'||estadoLower==='proyectada';
+    var _esFact=estadoLower==='facturada'||estadoLower==='facturado';
     if(fpd&&(_esAb||_esPr)){
       var fdd=new Date(fpd);
       if(fdd<hoy&&(hoy-fdd)>86400000){estadoLower='vencida';estado='Vencida';}
     }
-    var estadoBadge=_esProy?'proyectado':((_esAb||_esPr)?'programada':estadoLower);
+    var estadoBadge=_esFact?'facturada':(_esProy?'proyectado':((_esAb||_esPr)?'programada':estadoLower));
     var reprog=parseInt(ot.VecesReprogramado||ot.Reprogramaciones||0);
     var reprogHtml=_esProy?'<span style="font-size:9px;color:#92400E">sin candado</span>':(reprog>0?'<span class="plan-badge candado">🔒</span>':'—');
     /* Botón reprogramar: proyectados siempre pueden moverse; otros con restricción */
     var canReprog=_esProy||(((_esAb||_esPr||_esRep||_esPen||_esEjec)&&reprog<1));
     var reprogBtn=canReprog?'<button class="plan-btn sm" onclick="planAbrirReprog(\''+ot.id+'\')" style="font-size:9px;padding:2px 6px;margin-left:4px" title="'+(_esProy?'Mover fecha':'Reprogramar')+'">'+(_esProy?'📅':'🔄')+'</button>':'';
 
-    html+='<tr'+(_esCerr||_esCanc?' style="opacity:.6"':(_esProy?' style="background:#FFFBEB"':''))+'>';
-    var srcTag=_esProy?' <span style="font-size:9px;background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:3px;border:1px dashed #D97706">PROY</span>':(ot._mergedTitle?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':(ot._source==='trabajo'?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':''));
+    html+='<tr'+(_esCerr||_esCanc?' style="opacity:.6"':(_esFact?' style="background:#ECFEFF"':(_esProy?' style="background:#FFFBEB"':'')))+'>';
+    var srcTag=_esFact?' <span style="font-size:9px;background:#CFFAFE;color:#155E75;padding:1px 5px;border-radius:3px;border:1px solid #06B6D4">💲</span>':(_esProy?' <span style="font-size:9px;background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:3px;border:1px dashed #D97706">PROY</span>':(ot._mergedTitle?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':(ot._source==='trabajo'?' <span style="font-size:9px;background:#E6F1FB;color:#0C447C;padding:1px 5px;border-radius:3px">PROG</span>':'')));
     html+='<td><span class="plan-ot-link" onclick="planVerDetalle(\''+ot.id+'\')">'+titulo+'</span>'+srcTag+'</td>';
     html+='<td><span class="plan-badge '+tipoBadge+'">'+tipo+'</span></td>';
     html+='<td>'+cliente+'</td>';
