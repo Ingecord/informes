@@ -2795,7 +2795,7 @@ function cotGuardarEdicion(){
   var desc=document.getElementById('cotEditDesc').value.trim();
   var btn=document.querySelector('#cotPanelEditar .submit-btn');
   btn.disabled=true;btn.textContent='Guardando...';
-  var payload={otId:ot.id||ot.ID,estado:estado,fechaProg:fechaProg,fechaEjec:fechaEjec,descripcion:desc};
+  var payload={otId:ot.id||ot.ID,otNumero:ot.Title||ot.OT_Numero||ot.OT||'',estado:estado,fechaProg:fechaProg,fechaEjec:fechaEjec,descripcion:desc};
   if(tecnicoId) payload.tecnicoId=tecnicoId;
   fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     action:'UPDATE_OT',
@@ -2828,9 +2828,10 @@ function cotCerrarOT(){
   var hoy=new Date().toISOString().split('T')[0];
   fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     action:'CLOSE_OT',
-    payload:{otId:cotOTActual.id||cotOTActual.ID,fechaCierre:hoy}
+    payload:{otId:cotOTActual.id||cotOTActual.ID,otNumero:cotOTActual.Title||cotOTActual.OT_Numero||cotOTActual.OT||'',fechaCierre:hoy}
   })})
-  .then(function(r){return r.json();})
+  .then(function(r){return r.text();})
+  .then(function(txt){try{return JSON.parse(txt);}catch(e){return {ok:false,error:txt};}})
   .then(function(data){
     if(data.ok){
       alert('OT cerrada correctamente.');cotCargarOTs();
@@ -6197,6 +6198,14 @@ function planGetAllItems(){
       if(!o.Equipos&&parentOT.Equipos)o.Equipos=parentOT.Equipos;
       if(!o.TiempoEstimado&&parentOT.TiempoEstimado)o.TiempoEstimado=parentOT.TiempoEstimado;
       if(!o.Prioridad&&parentOT.Prioridad)o.Prioridad=parentOT.Prioridad;
+      /* Heredar Estado real de la OT (sobrescribe el "Programado" de Programacion) */
+      if(parentOT.Estado)o.Estado=parentOT.Estado;
+      if(parentOT.Estado)o.Estado_OT=parentOT.Estado;
+      /* Heredar Origen y Descripcion de la OT */
+      if(parentOT.Origen_OT)o.Origen_OT=parentOT.Origen_OT;
+      if(parentOT.Descripcion)o.Descripcion=parentOT.Descripcion;
+      if(parentOT.Fecha_Ejecucion)o.Fecha_Ejecucion=parentOT.Fecha_Ejecucion;
+      if(parentOT.Informes_Completos!=null)o.Informes_Completos=parentOT.Informes_Completos;
       mergedOTs[otNum]=true;
     }
     items.push(o);
