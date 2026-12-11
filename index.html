@@ -7066,25 +7066,30 @@ function planEliminarTrabajo(itemId){
   .catch(function(e){alert('❌ Error: '+e.message);});
 }
 
-/* ===== CANCELAR OT (cambia estado a Cancelada en Programacion) ===== */
+/* ===== CANCELAR OT (cambia estado a Cancelada en OTs → Power Automate sincroniza a Programacion) ===== */
 function planCancelarOT(itemId){
   var item=null;
   planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
   if(!item){alert('No se encontró el item.');return;}
   var otNum=item.OT_Numero||item.OT||item.Title||'Sin título';
+  /* Obtener el ID de la lista OTs (no el de Programacion) */
+  var otId=item._otId||item.OT_ID||item.Origen_OT_ID||'';
+  if(!otId){alert('No se encontró el ID de la OT en la lista OTs.\nVerifica que esta OT exista en la lista OTs de SharePoint.');return;}
   if(!confirm('⚠️ ¿Cancelar la OT "'+otNum+'"?\n\nEl estado cambiará a Cancelada.'))return;
-  var payload={action:'UPDATE_TRABAJO',id:String(itemId),Estado:'Cancelada'};
+  var payload={action:'UPDATE_OT',id:String(otId),Estado:'Cancelada'};
   fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   .then(function(r){return r.text();})
-  .then(function(txt){try{return JSON.parse(txt);}catch(e){console.error('CANCELAR_OT respuesta:',txt);return {ok:false,error:txt};}})
-  .then(function(res){
-    if(res.error){alert('❌ Error: '+res.error);return;}
-    alert('❌ OT cancelada.');
-    /* Actualizar cache local */
-    planTrabajosCache.forEach(function(x){
-      if(String(x.id)===String(itemId)){x.Estado='Cancelada';x.Estado_OT='Cancelada';}
-    });
-    planRenderAll();
+  .then(function(txt){
+    console.log('CANCELAR_OT respuesta:',txt);
+    if(txt.indexOf('"ok"')!==-1||txt.indexOf('Cancelada')!==-1||txt.indexOf('Estado')!==-1){
+      alert('❌ OT cancelada. Power Automate sincronizará el estado a Programación.');
+      planTrabajosCache.forEach(function(x){
+        if(String(x.id)===String(itemId)){x.Estado='Cancelada';x.Estado_OT='Cancelada';}
+      });
+      planRenderAll();
+    } else {
+      alert('❌ Error al cancelar: '+txt);
+    }
   })
   .catch(function(e){alert('❌ Error: '+e.message);});
 }
