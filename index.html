@@ -7248,7 +7248,7 @@ function planAbrirReprog(itemId){
     var selTec=document.getElementById('planReprogTecnico');
     selTec.innerHTML='<option value="">— Mantener técnico actual —</option>';
     (planTecnicos||[]).forEach(function(tc){
-      selTec.innerHTML+='<option value="'+tc.nombre+'"'+(tc.nombre===(t.Tecnico||t.Tecnico_Principal||'')?'selected':'')+'>'+tc.nombre+'</option>';
+      selTec.innerHTML+='<option value="'+tc+'"'+(tc===(t.Tecnico||t.Tecnico_Principal||'')?'selected':'')+'>'+tc+'</option>';
     });
     /* Mostrar campo técnico siempre — permite cambiar técnico al reprogramar/mover */
     document.getElementById('planReprogTecnicoGroup').style.display='block';
