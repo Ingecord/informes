@@ -5933,7 +5933,7 @@ abrirSolicitud=function(tipo){
   <div id="planModalReprog" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:1200;justify-content:center;align-items:center" onclick="if(event.target===this)planCerrarReprog()">
     <div style="background:var(--white);border-radius:var(--radius);max-width:420px;width:100%;padding:24px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h3 style="font-size:16px;font-weight:700">🔄 Reprogramar Trabajo</h3>
+        <h3 style="font-size:16px;font-weight:700" id="planReprogTitulo">🔄 Reprogramar Trabajo</h3>
         <button onclick="planCerrarReprog()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted)">✕</button>
       </div>
       <div id="planReprogInfo" style="font-size:12px;color:var(--text-muted);margin-bottom:12px;padding:10px;background:var(--surface);border-radius:var(--radius-sm)"></div>
@@ -5944,6 +5944,16 @@ abrirSolicitud=function(tipo){
         <div class="plan-form-group" style="margin-bottom:12px">
           <label class="plan-form-label">Nueva fecha</label>
           <input class="plan-form-input" type="date" id="planReprogFecha">
+        </div>
+        <div class="plan-form-group" style="margin-bottom:12px">
+          <label class="plan-form-label">Nueva hora de inicio</label>
+          <input class="plan-form-input" type="time" id="planReprogHora">
+        </div>
+        <div class="plan-form-group" id="planReprogTecnicoGroup" style="margin-bottom:12px;display:none">
+          <label class="plan-form-label">Cambiar técnico</label>
+          <select class="plan-form-input" id="planReprogTecnico">
+            <option value="">— Mantener técnico actual —</option>
+          </select>
         </div>
         <div class="plan-form-group" style="margin-bottom:12px">
           <label class="plan-form-label">Motivo de reprogramación</label>
@@ -7215,8 +7225,9 @@ function planAbrirReprog(itemId){
   var veces=parseInt(t.VecesReprogramado)||0;
   var estadoR=(t.Estado_OT||t.Estado||'').toLowerCase();
   var esProyR=estadoR==='proyectado'||estadoR==='proyectada';
+  document.getElementById('planReprogTitulo').textContent=esProyR?'📅 Mover Proyección':'🔄 Reprogramar Trabajo';
   var info=document.getElementById('planReprogInfo');
-  info.innerHTML=(esProyR?'<strong>📋 Proyección</strong>':'<strong>OT:</strong> '+(t.OT||'—'))+' · <strong>Cliente:</strong> '+(t.Cliente||'—')+'<br><strong>Fecha actual:</strong> '+(t.FechaProgramad||'—')+' · <strong>Técnico:</strong> '+(t.Tecnico||'—')+(esProyR?'<br><em style="color:#92400E">Las proyecciones pueden moverse sin límite.</em>':'<br><strong>Reprogramaciones previas:</strong> '+veces);
+  info.innerHTML=(esProyR?'<strong>📋 Proyección</strong>':'<strong>OT:</strong> '+(t.OT||'—'))+' · <strong>Cliente:</strong> '+(t.Cliente||'—')+'<br><strong>Fecha actual:</strong> '+(t.FechaProgramad||'—')+' · <strong>Hora:</strong> '+(t.HoraInicio||'—')+' · <strong>Técnico:</strong> '+(t.Tecnico||'—')+(esProyR?'<br><em style="color:#92400E">Las proyecciones pueden moverse sin límite.</em>':'<br><strong>Reprogramaciones previas:</strong> '+veces);
 
   var candadoMsg=document.getElementById('planReprogCandadoMsg');
   var form=document.getElementById('planReprogForm');
@@ -7231,6 +7242,16 @@ function planAbrirReprog(itemId){
     if(!esProyR)minDate.setDate(minDate.getDate()+1);
     document.getElementById('planReprogFecha').value='';
     document.getElementById('planReprogFecha').min=minDate.toISOString().split('T')[0];
+    /* Pre-cargar hora actual del trabajo */
+    document.getElementById('planReprogHora').value=t.HoraInicio||'08:00';
+    /* Cargar técnicos en el select */
+    var selTec=document.getElementById('planReprogTecnico');
+    selTec.innerHTML='<option value="">— Mantener técnico actual —</option>';
+    (planTecnicos||[]).forEach(function(tc){
+      selTec.innerHTML+='<option value="'+tc.nombre+'"'+(tc.nombre===(t.Tecnico||t.Tecnico_Principal||'')?'selected':'')+'>'+tc.nombre+'</option>';
+    });
+    /* Mostrar campo técnico siempre — permite cambiar técnico al reprogramar/mover */
+    document.getElementById('planReprogTecnicoGroup').style.display='block';
     document.getElementById('planReprogMotivo').selectedIndex=0;
     document.getElementById('planReprogNota').value='';
   }
@@ -7250,9 +7271,10 @@ function planEjecutarReprog(){
   var t=planReprogItemData;
   if(!t){alert('Error: datos no disponibles.');return;}
 
-  var tecReprog=t.Tecnico_Principal||t.Tecnico||'';
+  var nuevoTec=document.getElementById('planReprogTecnico').value;
+  var tecReprog=nuevoTec||(t.Tecnico_Principal||t.Tecnico||'');
   var durReprog=t.Duracion||t.TiempoEstimado||'1';
-  var horaReprog=t.HoraInicio||'08:00';
+  var horaReprog=document.getElementById('planReprogHora').value||t.HoraInicio||'08:00';
   /* Skip para Proyectados: sin candado, sin confirmación de advertencia */
   var estadoReprog=(t.Estado_OT||t.Estado||'').toLowerCase();
   var esProy=estadoReprog==='proyectado'||estadoReprog==='proyectada';
@@ -7279,6 +7301,8 @@ function planEjecutarReprog(){
     action:'UPDATE_TRABAJO',
     id:planReprogItemId,
     FechaProgramad:fecha,
+    HoraInicio:horaReprog,
+    Tecnico:tecReprog,
     VecesReprogramado:String(veces),
     Candado:candado,
     NotasOperativas:sanTxt(notaFull),
@@ -7299,6 +7323,8 @@ function planEjecutarReprog(){
     planTrabajosCache.forEach(function(x){
       if(String(x.id)===String(planReprogItemId)){
         x.FechaProgramad=fecha;
+        x.HoraInicio=horaReprog;
+        x.Tecnico=tecReprog;x.Tecnico_Principal=tecReprog;
         x.VecesReprogramado=String(veces);
         x.Candado=candado;
         x.NotasOperativas=notaFull;
