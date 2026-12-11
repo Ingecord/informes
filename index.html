@@ -7315,8 +7315,10 @@ function planEjecutarReprog(){
   btns.forEach(function(b){b.disabled=true;});
 
   fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-  .then(function(r){return r.json();})
+  .then(function(r){return r.text();})
+  .then(function(txt){try{return JSON.parse(txt);}catch(e){console.error('UPDATE_TRABAJO respuesta:',txt);return {ok:false,error:txt};}})
   .then(function(res){
+    if(res.error){alert('❌ Error: '+res.error);document.querySelectorAll('#planReprogForm button').forEach(function(b){b.disabled=false;});return;}
     planCerrarReprog();
     alert(esProy?
       '📅 Proyección movida a '+fecha+' (sin candado — puede moverse nuevamente).':
