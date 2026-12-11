@@ -7033,8 +7033,58 @@ function planVerDetalle(itemId){
   if(esCerrada){
     accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planEnviarInforme(\''+itemId+'\')" style="font-size:12px;color:var(--blue-text)">📧 Enviar Informe</button>';
   }
+  /* Eliminar/Cancelar — proyectadas se eliminan, OTs confirmadas se cancelan */
+  if(esProyectado){
+    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planEliminarTrabajo(\''+itemId+'\')" style="font-size:12px;color:var(--red-text)">🗑️ Eliminar Proyección</button>';
+  } else if(!esCerrada&&!esCancelada){
+    accHtml+='<button class="plan-btn" onclick="document.getElementById(\'planModalDetalle\').style.display=\'none\';planCancelarOT(\''+itemId+'\')" style="font-size:12px;color:var(--red-text)">❌ Cancelar OT</button>';
+  }
   document.getElementById('planDetalleAcciones').innerHTML=accHtml;
   document.getElementById('planModalDetalle').style.display='flex';
+}
+
+/* ===== ELIMINAR PROYECCIÓN (borra de Programacion) ===== */
+function planEliminarTrabajo(itemId){
+  var item=null;
+  planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
+  if(!item){alert('No se encontró el item.');return;}
+  var titulo=item.OT_Numero||item.OT||item.Title||'Sin título';
+  if(!confirm('⚠️ ¿Eliminar la proyección "'+titulo+'"?\n\nEsta acción es permanente — se borra de SharePoint.'))return;
+  var payload={action:'DELETE_TRABAJO',id:String(itemId)};
+  fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  .then(function(r){return r.text();})
+  .then(function(txt){try{return JSON.parse(txt);}catch(e){console.error('DELETE_TRABAJO respuesta:',txt);return {ok:false,error:txt};}})
+  .then(function(res){
+    if(res.error){alert('❌ Error: '+res.error);return;}
+    alert('🗑️ Proyección eliminada.');
+    /* Remover del cache local */
+    planTrabajosCache=planTrabajosCache.filter(function(x){return String(x.id)!==String(itemId);});
+    planRenderAll();
+  })
+  .catch(function(e){alert('❌ Error: '+e.message);});
+}
+
+/* ===== CANCELAR OT (cambia estado a Cancelada en Programacion) ===== */
+function planCancelarOT(itemId){
+  var item=null;
+  planGetAllItems().forEach(function(x){if(String(x.id)===String(itemId))item=x;});
+  if(!item){alert('No se encontró el item.');return;}
+  var otNum=item.OT_Numero||item.OT||item.Title||'Sin título';
+  if(!confirm('⚠️ ¿Cancelar la OT "'+otNum+'"?\n\nEl estado cambiará a Cancelada.'))return;
+  var payload={action:'UPDATE_TRABAJO',id:String(itemId),Estado:'Cancelada'};
+  fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  .then(function(r){return r.text();})
+  .then(function(txt){try{return JSON.parse(txt);}catch(e){console.error('CANCELAR_OT respuesta:',txt);return {ok:false,error:txt};}})
+  .then(function(res){
+    if(res.error){alert('❌ Error: '+res.error);return;}
+    alert('❌ OT cancelada.');
+    /* Actualizar cache local */
+    planTrabajosCache.forEach(function(x){
+      if(String(x.id)===String(itemId)){x.Estado='Cancelada';x.Estado_OT='Cancelada';}
+    });
+    planRenderAll();
+  })
+  .catch(function(e){alert('❌ Error: '+e.message);});
 }
 
 /* ===== NAVEGACIÓN A MÓDULO OT DESDE PLANIFICACIÓN ===== */
@@ -7309,8 +7359,6 @@ function planEjecutarReprog(){
     Candado:candado,
     NotasOperativas:sanTxt(notaFull)
   };
-  /* Estado se omite del payload — Make.com rechaza valores Choice cacheados.
-     El cache local SÍ actualiza Estado para feedback inmediato en la UI. */
 
   var btns=document.querySelectorAll('#planReprogForm button');
   btns.forEach(function(b){b.disabled=true;});
