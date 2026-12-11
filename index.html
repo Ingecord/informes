@@ -6227,6 +6227,11 @@ function planGetAllItems(){
     var o={};for(var k in ot)o[k]=ot[k];o._source='ot';
     items.push(o);
   });
+  /* Excluir canceladas de la vista de planificación */
+  items=items.filter(function(it){
+    var est=(it.Estado_OT||it.Estado||'').toLowerCase();
+    return est!=='cancelada'&&est!=='cancelado';
+  });
   return items;
 }
 
