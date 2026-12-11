@@ -7055,13 +7055,12 @@ function planEliminarTrabajo(itemId){
   .then(function(r){return r.text();})
   .then(function(txt){
     console.log('DELETE_TRABAJO respuesta:',txt);
-    var res;try{res=JSON.parse(txt);}catch(e){res={ok:false,error:txt};}
-    if(res.ok||res.deleted){
+    if(txt.indexOf('"ok"')!==-1||txt.indexOf('deleted')!==-1||txt.indexOf('Accepted')!==-1){
       alert('🗑️ Proyección eliminada.');
       planTrabajosCache=planTrabajosCache.filter(function(x){return String(x.id)!==String(itemId);});
       planRenderAll();
     } else {
-      alert('❌ Error: '+(res.error||txt));
+      alert('❌ Error al eliminar: '+txt);
     }
   })
   .catch(function(e){alert('❌ Error: '+e.message);});
