@@ -7260,6 +7260,8 @@ function planAbrirReprog(itemId){
 
 function planCerrarReprog(){
   document.getElementById('planModalReprog').style.display='none';
+  /* Re-habilitar botones para próximo uso */
+  document.querySelectorAll('#planReprogForm button').forEach(function(b){b.disabled=false;});
   planReprogItemId=null;planReprogItemData=null;
 }
 
