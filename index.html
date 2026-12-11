@@ -7076,7 +7076,7 @@ function planCancelarOT(itemId){
   var otId=item._otId||item.OT_ID||item.Origen_OT_ID||'';
   if(!otId){alert('No se encontró el ID de la OT en la lista OTs.\nVerifica que esta OT exista en la lista OTs de SharePoint.');return;}
   if(!confirm('⚠️ ¿Cancelar la OT "'+otNum+'"?\n\nEl estado cambiará a Cancelada.'))return;
-  var payload={action:'UPDATE_OT',id:String(otId),Estado:'Cancelada'};
+  var payload={action:'UPDATE_OT',payload:{otId:String(otId),estado:'Cancelada'}};
   fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   .then(function(r){return r.text();})
   .then(function(txt){
