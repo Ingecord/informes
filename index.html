@@ -7053,13 +7053,16 @@ function planEliminarTrabajo(itemId){
   var payload={action:'DELETE_TRABAJO',id:String(itemId)};
   fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   .then(function(r){return r.text();})
-  .then(function(txt){try{return JSON.parse(txt);}catch(e){console.error('DELETE_TRABAJO respuesta:',txt);return {ok:false,error:txt};}})
-  .then(function(res){
-    if(res.error){alert('❌ Error: '+res.error);return;}
-    alert('🗑️ Proyección eliminada.');
-    /* Remover del cache local */
-    planTrabajosCache=planTrabajosCache.filter(function(x){return String(x.id)!==String(itemId);});
-    planRenderAll();
+  .then(function(txt){
+    console.log('DELETE_TRABAJO respuesta:',txt);
+    var res;try{res=JSON.parse(txt);}catch(e){res={ok:false,error:txt};}
+    if(res.ok||res.deleted){
+      alert('🗑️ Proyección eliminada.');
+      planTrabajosCache=planTrabajosCache.filter(function(x){return String(x.id)!==String(itemId);});
+      planRenderAll();
+    } else {
+      alert('❌ Error: '+(res.error||txt));
+    }
   })
   .catch(function(e){alert('❌ Error: '+e.message);});
 }
