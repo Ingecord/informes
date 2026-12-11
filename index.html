@@ -7307,9 +7307,10 @@ function planEjecutarReprog(){
     Tecnico:tecReprog,
     VecesReprogramado:String(veces),
     Candado:candado,
-    NotasOperativas:sanTxt(notaFull),
-    Estado:esProy?'Proyectado':'Reprogramada'
+    NotasOperativas:sanTxt(notaFull)
   };
+  /* Estado se omite del payload — Make.com rechaza valores Choice cacheados.
+     El cache local SÍ actualiza Estado para feedback inmediato en la UI. */
 
   var btns=document.querySelectorAll('#planReprogForm button');
   btns.forEach(function(b){b.disabled=true;});
