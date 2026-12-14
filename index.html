@@ -6730,7 +6730,13 @@ function planRenderMensual(){
       html+=lbl+'</div>';
     }
     if(diaItems.length>maxShow){
-      html+='<div class="plan-month-more">+'+(diaItems.length-maxShow)+' más</div>';
+      var extraList=[];
+      for(var k=maxShow;k<diaItems.length;k++){
+        var ex=diaItems[k];
+        var exLbl=ex._projected?(ex.Cliente||ex.Equipo||'PM'):((ex.Cliente||'')+(ex.Sucursal?' — '+ex.Sucursal:'')+(ex.Tipo_OT?' — '+ex.Tipo_OT:''))||ex.OT_Numero||'OT';
+        extraList.push(exLbl);
+      }
+      html+='<div class="plan-month-more" style="cursor:pointer" onclick="alert(\''+extraList.join('\\n').replace(/'/g,"\\'")+'\')" title="'+extraList.join(' | ')+'">+'+(diaItems.length-maxShow)+' más</div>';
     }
     html+='</div>';
   }
