@@ -582,6 +582,13 @@ textarea{min-height:90px;resize:vertical}
 .plan-month-item{padding:2px 4px;border-radius:3px;font-size:9px;margin-bottom:2px;cursor:pointer;line-height:1.3;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plan-month-item.projected{border:1px dashed;opacity:0.75}
 .plan-month-more{font-size:9px;color:var(--text-muted);padding:2px 4px;cursor:pointer}
+.plan-mes-popup-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:1100;display:flex;justify-content:center;align-items:center}
+.plan-mes-popup{background:var(--white);border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.18);padding:16px;min-width:320px;max-width:420px;max-height:70vh;overflow-y:auto}
+.plan-mes-popup h4{margin:0 0 10px;font-size:14px;color:var(--text)}
+.plan-mes-popup-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;margin-bottom:5px;cursor:pointer;font-size:12px;color:var(--text);transition:background .15s}
+.plan-mes-popup-item:hover{background:var(--surface)}
+.plan-mes-popup-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.plan-mes-popup-close{float:right;background:none;border:none;font-size:18px;cursor:pointer;color:var(--text-muted);line-height:1}
 .plan-month-legend{display:flex;gap:16px;padding:8px 16px;flex-wrap:wrap;font-size:11px;color:var(--text-muted)}
 .plan-month-legend-item{display:flex;align-items:center;gap:4px}
 .plan-month-legend-swatch{width:12px;height:12px;border-radius:3px}
@@ -6694,6 +6701,9 @@ function planRenderMensual(){
     porDia[dia].push(it);
   });
 
+  /* Guardar referencia global para popup */
+  window._planMesPorDia=porDia;
+
   /* Renderizar grid */
   var html='';
   /* Headers de días de semana */
@@ -6730,13 +6740,7 @@ function planRenderMensual(){
       html+=lbl+'</div>';
     }
     if(diaItems.length>maxShow){
-      var extraList=[];
-      for(var k=maxShow;k<diaItems.length;k++){
-        var ex=diaItems[k];
-        var exLbl=ex._projected?(ex.Cliente||ex.Equipo||'PM'):((ex.Cliente||'')+(ex.Sucursal?' — '+ex.Sucursal:'')+(ex.Tipo_OT?' — '+ex.Tipo_OT:''))||ex.OT_Numero||'OT';
-        extraList.push(exLbl);
-      }
-      html+='<div class="plan-month-more" style="cursor:pointer" onclick="alert(\''+extraList.join('\\n').replace(/'/g,"\\'")+'\')" title="'+extraList.join(' | ')+'">+'+(diaItems.length-maxShow)+' más</div>';
+      html+='<div class="plan-month-more" style="cursor:pointer" onclick="planMesPopupDia('+d+',event)">+'+(diaItems.length-maxShow)+' más</div>';
     }
     html+='</div>';
   }
@@ -6756,6 +6760,56 @@ function planRenderMensual(){
   if(summary){
     summary.innerHTML='📊 <strong>'+totalReales+'</strong> trabajos programados · <strong>'+totalProyectados+'</strong> trabajos proyectados (periodicidad) · <strong>'+(totalReales+totalProyectados)+'</strong> total en '+meses[mes];
   }
+}
+
+/* Popup de día completo en vista mensual */
+function planMesPopupDia(dia,ev){
+  if(ev)ev.stopPropagation();
+  var items=window._planMesPorDia[dia]||[];
+  if(!items.length)return;
+  /* Cerrar popup anterior si existe */
+  var old=document.getElementById('planMesPopup');
+  if(old)old.remove();
+  /* Construir popup */
+  var overlay=document.createElement('div');
+  overlay.id='planMesPopup';
+  overlay.className='plan-mes-popup-overlay';
+  overlay.onclick=function(e){if(e.target===overlay)overlay.remove();};
+  var popup=document.createElement('div');
+  popup.className='plan-mes-popup';
+  var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var hoy=new Date();
+  var anio=hoy.getFullYear();
+  var mes=hoy.getMonth()+planMonthOffset;
+  while(mes<0){mes+=12;anio--;}
+  while(mes>11){mes-=12;anio++;}
+  var fechaStr=dia+' de '+meses[mes]+' '+anio;
+  popup.innerHTML='<button class="plan-mes-popup-close" onclick="document.getElementById(\'planMesPopup\').remove()">✕</button><h4>📋 '+fechaStr+' — '+items.length+' trabajo(s)</h4>';
+  items.forEach(function(it){
+    var tipo=(it.Tipo_OT||'').toLowerCase();
+    var color='#0F6E56';
+    if(tipo.indexOf('correctivo')>-1)color='#e74c3c';
+    else if(tipo.indexOf('instalacion')>-1||tipo.indexOf('instalación')>-1)color='#3498db';
+    else if(tipo.indexOf('diagnostico')>-1||tipo.indexOf('diagnóstico')>-1)color='#f39c12';
+    var lbl=it._projected?(it.Cliente||it.Equipo||'PM'):((it.Cliente||'')+(it.Sucursal?' — '+it.Sucursal:'')+(it.Tipo_OT?' — '+it.Tipo_OT:''))||it.OT_Numero||'OT';
+    var otNum=it.OT_Numero||it.Title||'';
+    var tec=it.Tecnico_Principal||it.Tecnico||'Sin asignar';
+    var row=document.createElement('div');
+    row.className='plan-mes-popup-item';
+    row.innerHTML='<div class="plan-mes-popup-dot" style="background:'+color+'"></div><div style="flex:1;min-width:0"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+lbl+'</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">'+(otNum?otNum+' · ':'')+tec+(it._projected?' · <em>Proyectado</em>':'')+'</div></div>';
+    row.onclick=function(){
+      document.getElementById('planMesPopup').remove();
+      if(it._projected){
+        var mesStr2=(mes+1<10?'0':'')+(mes+1);
+        planCrearDesdeProyeccion(it._equipoId||'',anio+'-'+mesStr2+'-'+(dia<10?'0':'')+dia);
+      } else {
+        planVerDetalle(it.id);
+      }
+    };
+    popup.appendChild(row);
+  });
+  overlay.appendChild(popup);
+  document.body.appendChild(overlay);
 }
 
 /* ===== PROGRAMACIÓN INTELIGENTE ===== */
