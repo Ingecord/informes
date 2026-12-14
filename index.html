@@ -8296,6 +8296,8 @@ function planModalCargarSuc(){
         if(sel.options[i].text===planSolPreselect.sucursal){sel.selectedIndex=i;break;}
       }
       planSolPreselect=null;
+      /* Disparar carga de equipos después de pre-seleccionar sucursal */
+      if(sel.value)planModalCargarEquipos();
     }
   })
   .catch(function(){sel.innerHTML='<option value="">Error al cargar</option>';});
