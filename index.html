@@ -5597,6 +5597,7 @@ abrirSolicitud=function(tipo){
           <div class="plan-month-grid" id="planMonthGrid"></div>
         </div>
         <div id="planMonthSummary" style="padding:12px 16px;font-size:12px;color:var(--text-muted)"></div>
+        <div id="planProyeccionWarnings" style="padding:0 16px 12px"></div>
       </div>
     </div>
 
@@ -6565,7 +6566,8 @@ function planBuildSucAccesoMap(){
       dias:s.DiasPermitidos||s.Dias_Permitidos||'TODOS',
       horario:s.HorarioAcceso||s.Horario_Acceso||s.HorarioDeAcceso||'TODO',
       notas:s.RestriccionNotas||s.Restriccion_Notas||s.RestriccionesNotas||'',
-      nombre:s.Title||''
+      nombre:s.Title||'',
+      frecuencia:s.FrecuenciaMantenimiento||s.Frecuencia_Mantenimiento||''
     };
   });
 }
@@ -6601,14 +6603,50 @@ function planSiguienteDiaPermitido(fecha,sucursalId){
 
 function planGenerarProyecciones(anio,mes){
   /* Genera trabajos proyectados desde equipos con periodicidad.
-     Para cada equipo con Periodicidad != 'Segun Demanda' y que tiene Proxima_Fecha,
-     calcula si cae en el mes solicitado. Si ya pasó, proyecta la siguiente fecha. */
+     Prioridad: Periodicidad del equipo → FrecuenciaMantenimiento de la sucursal.
+     Registra advertencias cuando usa fallback o ambos están vacíos. */
   var proyecciones=[];
-  var periodoMeses={'Mensual':1,'Bimensual':2,'Trimestral':3,'Cuatrimestral':4,'Semestral':6};
+  var periodoMeses={'Mensual':1,'Bimensual':2,'Bimestral':2,'Trimestral':3,'Cuatrimestral':4,'Semestral':6,'Anual':12};
+  window._planProyeccionAdvertencias=[];
   planEquiposCache.forEach(function(eq){
-    if(!eq.Periodicidad||eq.Periodicidad==='Segun Demanda')return;
-    var mesesP=periodoMeses[eq.Periodicidad];
+    var periodicidadOrigen='equipo';/* de dónde viene la periodicidad */
+    var periodicidad=eq.Periodicidad;
+    var sucId=String(eq.SucursalIDLookupId||eq.SucursalLookupId||eq.SucursalId||'');
+    var sucNombre=eq.Sucursal||eq.SucursalNombre||eq.Ubicacion||'';
+    var clienteNombre=eq.Cliente||eq.ClienteNombre||'';
+    /* Si equipo no tiene periodicidad o es Segun Demanda, buscar en sucursal */
+    if(!periodicidad||periodicidad==='Segun Demanda'){
+      var sucAcceso=planSucAccesoMap[sucId];
+      if(sucAcceso&&sucAcceso.frecuencia){
+        periodicidad=sucAcceso.frecuencia;
+        periodicidadOrigen='sucursal';
+      }else{
+        /* Ni equipo ni sucursal tienen frecuencia — registrar advertencia */
+        if(periodicidad!=='Segun Demanda'){
+          window._planProyeccionAdvertencias.push({
+            tipo:'sin_frecuencia',
+            equipo:eq.Title||eq.Tipo||eq.TipoEquipo||'Equipo',
+            cliente:clienteNombre,
+            sucursal:sucNombre,
+            equipoId:eq.id||eq.Id||''
+          });
+        }
+        return;
+      }
+    }
+    var mesesP=periodoMeses[periodicidad];
     if(!mesesP)return;
+    /* Registrar advertencia si usamos frecuencia de sucursal */
+    if(periodicidadOrigen==='sucursal'){
+      window._planProyeccionAdvertencias.push({
+        tipo:'fallback_sucursal',
+        equipo:eq.Title||eq.Tipo||eq.TipoEquipo||'Equipo',
+        cliente:clienteNombre,
+        sucursal:sucNombre,
+        frecuencia:periodicidad,
+        equipoId:eq.id||eq.Id||''
+      });
+    }
     /* Obtener fecha de próxima ejecución o calcular desde última */
     var proxStr=eq.Proxima_Fecha||eq.ProximaFecha;
     var ultStr=eq.Ultima_Ejecucion||eq.UltimaEjecucion;
@@ -6632,12 +6670,9 @@ function planGenerarProyecciones(anio,mes){
       iteraciones++;
     }
     /* Ajustar fecha a día permitido por la sucursal */
-    var sucId=String(eq.SucursalIDLookupId||eq.SucursalLookupId||eq.SucursalId||'');
     prox=planSiguienteDiaPermitido(prox,sucId);
     /* Verificar si cae en el mes solicitado */
     if(prox>=mesInicio&&prox<=mesFin){
-      var clienteNombre=eq.Cliente||eq.ClienteNombre||'';
-      var sucursalNombre=eq.Sucursal||eq.SucursalNombre||eq.Ubicacion||'';
       var acceso=planSucAccesoMap[sucId]||{};
       proyecciones.push({
         _projected:true,
@@ -6645,10 +6680,11 @@ function planGenerarProyecciones(anio,mes){
         Fecha_Programada:prox.toISOString().split('T')[0],
         Tipo_OT:'Mantenimiento_Preventivo',
         Cliente:clienteNombre,
-        Sucursal:sucursalNombre,
+        Sucursal:sucNombre,
         Equipo:eq.Title||eq.Tipo||eq.TipoEquipo||'Equipo',
         Marca:eq.Marca||'',
-        Periodicidad:eq.Periodicidad,
+        Periodicidad:periodicidad,
+        _periodicidadOrigen:periodicidadOrigen,
         Estado_OT:'Proyectado',
         OT_Numero:'—',
         _equipoId:eq.id||eq.Id||'',
@@ -6791,6 +6827,63 @@ function planRenderMensual(){
   if(summary){
     summary.innerHTML='📊 <strong>'+totalReales+'</strong> trabajos programados · <strong>'+totalProyectados+'</strong> trabajos proyectados (periodicidad) · <strong>'+(totalReales+totalProyectados)+'</strong> total en '+meses[mes];
   }
+
+  /* Advertencias de proyección */
+  var warnContainer=document.getElementById('planProyeccionWarnings');
+  if(warnContainer){
+    var advs=window._planProyeccionAdvertencias||[];
+    if(advs.length===0){
+      warnContainer.innerHTML='';
+    }else{
+      var sinFrec=advs.filter(function(a){return a.tipo==='sin_frecuencia';});
+      var fallback=advs.filter(function(a){return a.tipo==='fallback_sucursal';});
+      var whtml='';
+      if(fallback.length>0){
+        whtml+='<div style="background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:11px">';
+        whtml+='<div style="font-weight:600;color:#F57F17;margin-bottom:4px">⚠️ '+fallback.length+' equipo'+(fallback.length>1?'s':'')+' usando frecuencia de sucursal (no tienen periodicidad propia)</div>';
+        var maxShow=5;
+        fallback.slice(0,maxShow).forEach(function(a){
+          whtml+='<div style="color:#795548;padding:2px 0">• '+a.equipo+' — <strong>'+a.cliente+'</strong> ('+a.sucursal+') → '+a.frecuencia+'</div>';
+        });
+        if(fallback.length>maxShow)whtml+='<div style="color:#F57F17;padding:2px 0;cursor:pointer;font-weight:600" onclick="planPopupAdvertencias(\'fallback\')">+' +(fallback.length-maxShow)+' más...</div>';
+        whtml+='</div>';
+      }
+      if(sinFrec.length>0){
+        whtml+='<div style="background:#FFEBEE;border:1px solid #EF9A9A;border-radius:8px;padding:10px 14px;font-size:11px">';
+        whtml+='<div style="font-weight:600;color:#C62828;margin-bottom:4px">🚫 '+sinFrec.length+' equipo'+(sinFrec.length>1?'s':'')+' sin frecuencia (ni en equipo ni en sucursal) — no se pueden proyectar</div>';
+        var maxShow2=5;
+        sinFrec.slice(0,maxShow2).forEach(function(a){
+          whtml+='<div style="color:#795548;padding:2px 0">• '+a.equipo+' — <strong>'+a.cliente+'</strong> ('+a.sucursal+')</div>';
+        });
+        if(sinFrec.length>maxShow2)whtml+='<div style="color:#C62828;padding:2px 0;cursor:pointer;font-weight:600" onclick="planPopupAdvertencias(\'sin_frecuencia\')">+'+(sinFrec.length-maxShow2)+' más...</div>';
+        whtml+='</div>';
+      }
+      warnContainer.innerHTML=whtml;
+    }
+  }
+}
+
+function planPopupAdvertencias(tipo){
+  var advs=(window._planProyeccionAdvertencias||[]).filter(function(a){return a.tipo===tipo;});
+  if(!advs.length)return;
+  var old=document.getElementById('planMesPopup');if(old)old.remove();
+  var overlay=document.createElement('div');
+  overlay.id='planMesPopup';overlay.className='plan-mes-popup-overlay';
+  overlay.onclick=function(e){if(e.target===overlay)overlay.remove();};
+  var popup=document.createElement('div');popup.className='plan-mes-popup';
+  var titulo=tipo==='fallback_sucursal'?'Equipos usando frecuencia de sucursal':'Equipos sin frecuencia definida';
+  var color=tipo==='fallback_sucursal'?'#F57F17':'#C62828';
+  popup.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h4 style="margin:0;color:'+color+'">'+titulo+' ('+advs.length+')</h4><span class="plan-mes-popup-close" onclick="document.getElementById(\'planMesPopup\').remove()">✕</span></div>';
+  advs.forEach(function(a){
+    var row=document.createElement('div');
+    row.className='plan-mes-popup-item';
+    row.innerHTML='<span class="plan-mes-popup-dot" style="background:'+color+'"></span>'
+      +'<div><div style="font-weight:600">'+a.equipo+'</div>'
+      +'<div style="color:var(--text-muted)">'+a.cliente+' — '+a.sucursal
+      +(a.frecuencia?' → '+a.frecuencia:'')+'</div></div>';
+    popup.appendChild(row);
+  });
+  overlay.appendChild(popup);document.body.appendChild(overlay);
 }
 
 /* Popup de día completo en vista mensual */
