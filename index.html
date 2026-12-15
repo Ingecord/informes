@@ -6612,8 +6612,12 @@ function planGenerarProyecciones(anio,mes){
     var periodicidadOrigen='equipo';/* de dónde viene la periodicidad */
     var periodicidad=eq.Periodicidad;
     var sucId=String(eq.SucursalIDLookupId||eq.SucursalLookupId||eq.SucursalId||'');
-    var sucNombre=eq.Sucursal||eq.SucursalNombre||eq.Ubicacion||'';
+    var clienteId=String(eq.ClienteLookupId||eq.ClienteId||'');
+    /* Resolver nombres desde caches (los Lookups de SharePoint traen solo IDs) */
+    var sucNombre=eq.Sucursal||eq.SucursalNombre||'';
+    if(!sucNombre&&sucId){planSucursalesCache.forEach(function(s){if(String(s.id||s.Id)===sucId)sucNombre=s.Title||s.Nombre||'';});}
     var clienteNombre=eq.Cliente||eq.ClienteNombre||'';
+    if(!clienteNombre&&clienteId){planClientesCache.forEach(function(c){if(String(c.id||c.Id)===clienteId)clienteNombre=c.Title||c.Nombre||'';});}
     /* Si equipo no tiene periodicidad o es Segun Demanda, buscar en sucursal */
     if(!periodicidad||periodicidad==='Segun Demanda'){
       var sucAcceso=planSucAccesoMap[sucId];
