@@ -2243,7 +2243,7 @@ function acSetTab(t){acTab=t;acRenderTabs();}
 
 function acCargarTodo(){
   document.getElementById('acListaClientes').innerHTML='<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px"><i class="ti ti-loader" style="animation:spin 1s linear infinite"></i> Cargando datos...</div>';
-  var promClientes=fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_CLIENTES'})})
+  var promClientes=fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_CLIENTES_ALL'})})
   .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
   .then(function(txt){
     try{var data=JSON.parse(txt);}catch(e){console.error('AC: GET_CLIENTES respuesta no es JSON:',txt);throw e;}
@@ -2259,7 +2259,7 @@ function acCargarTodo(){
     acSucursalesCache=(Array.isArray(data)?data:[]).map(function(s){return s.fields||s;});
     console.log('AC: Sucursales cargadas:',acSucursalesCache.length);
   }).catch(function(e){console.error('AC: Error cargando sucursales:',e);});
-  var promEquipos=fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_EQUIPOS',payload:{sucursalId:'todos'}})})
+  var promEquipos=fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_EQUIPOS_ALL'})})
   .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
   .then(function(txt){
     try{var data=JSON.parse(txt);}catch(e){console.error('AC: GET_EQUIPOS respuesta no es JSON:',txt);throw e;}
@@ -6152,7 +6152,7 @@ function planCargarDatos(){
     fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_OTS',payload:{estado:'todos'}})}).then(function(r){return r.json();}),
     fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_TRABAJOS'})}).then(function(r){return r.json();}).catch(function(){return [];}),
     fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_SOLICITUDES'})}).then(function(r){return r.json();}).catch(function(){return [];}),
-    fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_EQUIPOS',payload:{sucursalId:'todos'}})}).then(function(r){return r.json();}).catch(function(){return [];}),
+    fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_EQUIPOS_ALL'})}).then(function(r){return r.json();}).catch(function(){return [];}),
     fetch(CONSULTA_URL+'?accion=listar_tecnicos').then(function(r){return r.json();}).catch(function(){return [];})
   ]).then(function(results){
     /* Normalizar preservando id de SharePoint (vive fuera de fields) */
