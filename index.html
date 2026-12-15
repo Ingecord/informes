@@ -2242,12 +2242,31 @@ function acRenderTabs(){
 function acSetTab(t){acTab=t;acRenderTabs();}
 
 function acCargarTodo(){
+  document.getElementById('acListaClientes').innerHTML='<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px"><i class="ti ti-loader" style="animation:spin 1s linear infinite"></i> Cargando datos...</div>';
   var promClientes=fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_CLIENTES_ALL'})})
-  .then(function(r){return r.json();}).then(function(data){acClientesCache=(data||[]).map(function(c){return c.fields||c;});}).catch(function(){});
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+  .then(function(txt){
+    try{var data=JSON.parse(txt);}catch(e){console.error('AC: GET_CLIENTES_ALL respuesta no es JSON:',txt);throw e;}
+    if(data&&data.value)data=data.value;
+    acClientesCache=(Array.isArray(data)?data:[]).map(function(c){return c.fields||c;});
+    console.log('AC: Clientes cargados:',acClientesCache.length);
+  }).catch(function(e){console.error('AC: Error cargando clientes:',e);});
   var promSucursales=fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_SUCURSALES',payload:{clienteId:'todos'}})})
-  .then(function(r){return r.json();}).then(function(data){acSucursalesCache=(data||[]).map(function(s){return s.fields||s;});}).catch(function(){});
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+  .then(function(txt){
+    try{var data=JSON.parse(txt);}catch(e){console.error('AC: GET_SUCURSALES respuesta no es JSON:',txt);throw e;}
+    if(data&&data.value)data=data.value;
+    acSucursalesCache=(Array.isArray(data)?data:[]).map(function(s){return s.fields||s;});
+    console.log('AC: Sucursales cargadas:',acSucursalesCache.length);
+  }).catch(function(e){console.error('AC: Error cargando sucursales:',e);});
   var promEquipos=fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_EQUIPOS_ALL'})})
-  .then(function(r){return r.json();}).then(function(data){acEquiposCache=(data||[]).map(function(e){return e.fields||e;});}).catch(function(){});
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+  .then(function(txt){
+    try{var data=JSON.parse(txt);}catch(e){console.error('AC: GET_EQUIPOS_ALL respuesta no es JSON:',txt);throw e;}
+    if(data&&data.value)data=data.value;
+    acEquiposCache=(Array.isArray(data)?data:[]).map(function(e){return e.fields||e;});
+    console.log('AC: Equipos cargados:',acEquiposCache.length);
+  }).catch(function(e){console.error('AC: Error cargando equipos:',e);});
   Promise.all([promClientes,promSucursales,promEquipos]).then(function(){
     acRenderClientes();acRenderSucursales();acRenderEquipos();
   });
