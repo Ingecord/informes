@@ -6792,7 +6792,7 @@ function planModalProyeccionGrupo(sucursalId,fecha){
   h+='</div>';
   h+='<div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">';
   h+='<button onclick="document.getElementById(\'planProyGrupoPopup\').remove()" style="padding:8px 16px;background:var(--bg,#f5f5f5);border:1px solid var(--border,#e0e0e0);border-radius:var(--radius-sm,8px);cursor:pointer;font-size:13px">Cancelar</button>';
-  h+='<button onclick="planCrearOTDesdeGrupo(\''+sucursalId+'\',\''+fecha+'\')" style="padding:8px 16px;background:var(--teal,#009688);color:white;border:none;border-radius:var(--radius-sm,8px);cursor:pointer;font-size:13px;font-weight:600">Crear OT con seleccionados</button>';
+  h+='<button onclick="planCrearOTDesdeGrupo(\''+sucursalId+'\',\''+fecha+'\')" style="padding:8px 16px;background:var(--teal,#009688);color:white;border:none;border-radius:var(--radius-sm,8px);cursor:pointer;font-size:13px;font-weight:600">Programar seleccionados</button>';
   h+='</div>';
   card.innerHTML=h;
   overlay.appendChild(card);
