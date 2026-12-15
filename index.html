@@ -6409,10 +6409,41 @@ function planRenderAlertas(){
     html+='</div>';
   });
   if(ocultas>0){
-    html+='<div style="text-align:center;font-size:10px;color:var(--text-muted);padding:4px">+'+ocultas+' alertas más</div>';
+    window._planAlertasOcultas=alertas.slice(8);
+    html+='<div style="text-align:center;font-size:10px;color:var(--teal);padding:4px;cursor:pointer;font-weight:600" onclick="planPopupAlertasOcultas()">+'+ocultas+' alertas más</div>';
   }
   html+='</div>';
   container.innerHTML=html;
+}
+
+function planPopupAlertasOcultas(){
+  var alertas=window._planAlertasOcultas||[];
+  if(!alertas.length)return;
+  var old=document.getElementById('planAlertasPopup');
+  if(old)old.remove();
+  var colores={
+    critico:{bg:'#FEE2E2',border:'#F87171',text:'#991B1B'},
+    alto:{bg:'#FEF3C7',border:'#F59E0B',text:'#92400E'},
+    medio:{bg:'#FEF9C3',border:'#FACC15',text:'#854D0E'},
+    info:{bg:'#E0F2FE',border:'#38BDF8',text:'#0369A1'}
+  };
+  var overlay=document.createElement('div');
+  overlay.id='planAlertasPopup';
+  overlay.className='plan-mes-popup-overlay';
+  overlay.onclick=function(e){if(e.target===overlay)overlay.remove();};
+  var popup=document.createElement('div');
+  popup.className='plan-mes-popup';
+  popup.style.maxWidth='520px';
+  popup.innerHTML='<button class="plan-mes-popup-close" onclick="document.getElementById(\'planAlertasPopup\').remove()">✕</button><h4>🔔 '+alertas.length+' alerta(s) adicionales</h4>';
+  alertas.forEach(function(a){
+    var c=colores[a.nivel]||colores.info;
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:8px 10px;margin-bottom:5px;background:'+c.bg+';border-left:3px solid '+c.border+';border-radius:4px;font-size:11px;color:'+c.text;
+    row.innerHTML='<span>'+a.icon+' '+a.texto+'</span><span style="flex-shrink:0;margin-left:8px">'+a.accion+'</span>';
+    popup.appendChild(row);
+  });
+  overlay.appendChild(popup);
+  document.body.appendChild(overlay);
 }
 /* ====== FIN PANEL DE ALERTAS ====== */
 
