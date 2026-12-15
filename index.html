@@ -6678,7 +6678,7 @@ function planGenerarProyecciones(anio,mes){
         _projected:true,
         _source:'proyeccion',
         Fecha_Programada:prox.toISOString().split('T')[0],
-        Tipo_OT:'Mantenimiento_Preventivo',
+        Tipo_OT:'Mantenimiento Preventivo',
         Cliente:clienteNombre,
         Sucursal:sucNombre,
         Equipo:eq.Title||eq.Tipo||eq.TipoEquipo||'Equipo',
@@ -6800,7 +6800,7 @@ function planRenderMensual(){
       else if(tipo.indexOf('instalacion')>-1||tipo.indexOf('instalación')>-1)cls='inst';
       else if(tipo.indexOf('diagnostico')>-1||tipo.indexOf('diagnóstico')>-1)cls='eval';
       var projected=it._projected?' projected':'';
-      var lbl=it._projected?(it.Cliente||it.Equipo||'PM'):((it.Cliente||'')+(it.Sucursal?' — '+it.Sucursal:'')+(it.Tipo_OT?' — '+it.Tipo_OT:''))||it.OT_Numero||'OT';
+      var lbl=((it.Cliente||'')+(it.Sucursal?' — '+it.Sucursal:'')+(it.Tipo_OT?' — '+it.Tipo_OT:''))||it.OT_Numero||it.Equipo||'OT';
       if(it._projected)totalProyectados++;else totalReales++;
       var clickAttr=it._projected?'onclick="planCrearDesdeProyeccion(\''+( it._equipoId||'')+'\',\''+fechaStr+'\')"':'onclick="planVerDetalle(\''+it.id+'\')"';
       html+='<div class="plan-month-item '+cls+projected+'" title="'+(it.Cliente||'')+' — '+(it.Sucursal||'')+' — '+(it.Tipo_OT||'')+'" '+clickAttr+' style="cursor:pointer">';
@@ -6915,7 +6915,7 @@ function planMesPopupDia(dia,ev){
     if(tipo.indexOf('correctivo')>-1)color='#e74c3c';
     else if(tipo.indexOf('instalacion')>-1||tipo.indexOf('instalación')>-1)color='#3498db';
     else if(tipo.indexOf('diagnostico')>-1||tipo.indexOf('diagnóstico')>-1)color='#f39c12';
-    var lbl=it._projected?(it.Cliente||it.Equipo||'PM'):((it.Cliente||'')+(it.Sucursal?' — '+it.Sucursal:'')+(it.Tipo_OT?' — '+it.Tipo_OT:''))||it.OT_Numero||'OT';
+    var lbl=((it.Cliente||'')+(it.Sucursal?' — '+it.Sucursal:'')+(it.Tipo_OT?' — '+it.Tipo_OT:''))||it.OT_Numero||it.Equipo||'OT';
     var otNum=it.OT_Numero||it.Title||'';
     var tec=it.Tecnico_Principal||it.Tecnico||'Sin asignar';
     var row=document.createElement('div');
