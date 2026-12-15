@@ -5600,7 +5600,11 @@ abrirSolicitud=function(tipo){
       <div class="plan-section-box">
         <div class="plan-section-header">
           <div class="plan-section-title">📆 Programación Mensual</div>
-          <div style="display:flex;gap:6px;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;user-select:none;white-space:nowrap" title="Mostrar/ocultar proyecciones de mantenimiento (líneas punteadas)">
+              <input type="checkbox" id="planToggleProyecciones" onchange="planRenderMensual()" checked>
+              Proyecciones
+            </label>
             <select class="plan-form-input" id="planMesFiltroTec" onchange="planRenderMensual()" style="width:auto;padding:4px 8px;font-size:11px">
               <option value="todos">Todos los técnicos</option>
             </select>
@@ -6901,7 +6905,9 @@ function planRenderMensual(){
   });
 
   /* Generar proyecciones de periodicidad — agrupadas por sucursal */
-  var proyeccionesInd=planGenerarProyecciones(anio,mes);
+  var toggleProy=document.getElementById('planToggleProyecciones');
+  var mostrarProy=toggleProy?toggleProy.checked:true;
+  var proyeccionesInd=mostrarProy?planGenerarProyecciones(anio,mes):[];
   var proyecciones=planAgruparProyecciones(proyeccionesInd);
   window._planProyAgrupadas=proyecciones;/* ref global para popup de selección */
   if(tecSel!=='todos'){
