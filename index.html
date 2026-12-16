@@ -9366,6 +9366,25 @@ function abrirPlanilla(){
   var hoy=new Date();
   document.getElementById('plHorasFecha').value=hoy.toISOString().split('T')[0];
 
+  // Control de acceso por rol
+  var rol=session.rol||'';
+  var esCoordinador=(rol==='Coordinador');
+  var tabs=document.querySelectorAll('#screenPlanilla .ac-tab');
+  var tabNames=['horas','asociar','preplanilla','feriados','salarios','config'];
+  tabs.forEach(function(t,i){
+    if(esCoordinador){
+      t.style.display=(tabNames[i]==='asociar')?'':'none';
+    } else {
+      t.style.display='';
+    }
+  });
+
+  // Si es coordinador, abrir directo en Asociar OTs
+  if(esCoordinador){
+    plCambiarTab('asociar',tabs[1]);
+    tabs[1].classList.add('active');
+  }
+
   // Poblar año en feriados
   var selAnio=document.getElementById('plFeriadoAnio');
   selAnio.innerHTML='';
@@ -9432,7 +9451,14 @@ function plCargarPersonal(){
         var f=item.fields||item;
         f.id=f.id||item.id||item.ID||'';
         return f;
-      }).filter(function(p){return p.Activo!==false&&p.Activo!=='false';});
+      }).filter(function(p){
+        if(p.Activo===false||p.Activo==='false') return false;
+        var rol=(p.Rol||'').toLowerCase();
+        if(rol==='servicios profesionales') return false;
+        var vinc=(p.TipoVinculacion||'').toLowerCase();
+        if(vinc!=='planilla') return false;
+        return true;
+      });
       plRenderDropdownsPersonal();
       plCargarHorasDia();
     }).catch(function(err){
@@ -9452,7 +9478,14 @@ function plCargarPersonal(){
       var f=item.fields||item;
       f.id=f.id||item.id||item.ID||'';
       return f;
-    }).filter(function(p){return p.Activo!==false&&p.Activo!=='false';});
+    }).filter(function(p){
+      if(p.Activo===false||p.Activo==='false') return false;
+      var rol=(p.Rol||'').toLowerCase();
+      if(rol==='servicios profesionales') return false;
+      var vinc=(p.TipoVinculacion||'').toLowerCase();
+      if(vinc!=='planilla') return false;
+      return true;
+    });
     plRenderDropdownsPersonal();
     plCargarHorasDia();
   }).catch(function(err){
