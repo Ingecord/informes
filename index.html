@@ -849,6 +849,204 @@ textarea{min-height:90px;resize:vertical}
   </div>
 </div>
 
+<!-- ==================== PANTALLA PLANILLA ==================== -->
+<div id="screenPlanilla" style="display:none;max-width:900px;margin:0 auto;padding:16px;font-family:inherit;">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+    <button onclick="showOnly('screenModulos')" style="background:none;border:none;font-size:20px;cursor:pointer;">&#8592;</button>
+    <h2 style="margin:0;font-size:18px;color:var(--text,#1a1a2e);">&#128176; Planilla</h2>
+  </div>
+
+  <!-- Tabs -->
+  <div id="plTabs" style="display:flex;gap:4px;overflow-x:auto;margin-bottom:16px;border-bottom:2px solid var(--border,#e0e0e0);padding-bottom:0;">
+    <button class="pl-tab active" onclick="plCambiarTab('horas',this)">Registro Horas</button>
+    <button class="pl-tab" onclick="plCambiarTab('asociar',this)">Asociar OTs</button>
+    <button class="pl-tab" onclick="plCambiarTab('preplanilla',this)">Pre-Planilla</button>
+    <button class="pl-tab" onclick="plCambiarTab('feriados',this)">Feriados</button>
+    <button class="pl-tab" onclick="plCambiarTab('salarios',this)">Historial Salarios</button>
+    <button class="pl-tab" onclick="plCambiarTab('config',this)">Configuración</button>
+  </div>
+
+  <!-- TAB: Registro de Horas -->
+  <div id="plSecHoras" class="pl-section">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <label style="font-weight:600;font-size:13px;">Fecha:</label>
+      <input type="date" id="plHorasFecha" style="padding:6px 10px;border:1px solid var(--border,#ccc);border-radius:6px;font-size:13px;" onchange="plCargarHorasDia()">
+      <span id="plHorasTipoDia" style="font-size:12px;padding:3px 8px;border-radius:10px;background:#eee;color:#333;"></span>
+    </div>
+
+    <!-- Alerta compliance -->
+    <div id="plAlertaCompliance" style="display:none;background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#856404;">
+    </div>
+
+    <!-- Tabla de registro -->
+    <div style="overflow-x:auto;">
+      <table id="plTablaHoras" style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr style="background:var(--primary,#1a1a2e);color:#fff;">
+            <th style="padding:8px 6px;text-align:left;">Colaborador</th>
+            <th style="padding:8px 6px;text-align:center;width:90px;">Entrada</th>
+            <th style="padding:8px 6px;text-align:center;width:90px;">Salida</th>
+            <th style="padding:8px 6px;text-align:center;width:60px;">Ord.</th>
+            <th style="padding:8px 6px;text-align:center;width:60px;">Ext.D</th>
+            <th style="padding:8px 6px;text-align:center;width:60px;">Ext.N</th>
+            <th style="padding:8px 6px;text-align:center;width:50px;">Viát.</th>
+            <th style="padding:8px 6px;text-align:center;width:70px;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="plTablaHorasBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;">
+      <button onclick="plGuardarTodasHoras()" style="background:#E8A87C;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:12px;cursor:pointer;font-weight:600;">Guardar todo</button>
+      <span id="plHorasStatus" style="font-size:11px;color:#666;align-self:center;"></span>
+    </div>
+  </div>
+
+  <!-- TAB: Asociar OTs -->
+  <div id="plSecAsociar" class="pl-section" style="display:none;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <label style="font-weight:600;font-size:13px;">Período:</label>
+      <select id="plAsociarPeriodo" style="padding:6px 10px;border:1px solid var(--border,#ccc);border-radius:6px;font-size:13px;" onchange="plCargarAsociaciones()">
+        <option value="">Seleccione...</option>
+      </select>
+      <span id="plAsociarResumen" style="font-size:12px;color:#666;"></span>
+    </div>
+
+    <div id="plAsociarLista" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+
+  <!-- TAB: Pre-Planilla -->
+  <div id="plSecPreplanilla" class="pl-section" style="display:none;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <label style="font-weight:600;font-size:13px;">Corte:</label>
+      <select id="plCortePeriodo" style="padding:6px 10px;border:1px solid var(--border,#ccc);border-radius:6px;font-size:13px;">
+        <option value="">Seleccione período...</option>
+      </select>
+      <button onclick="plGenerarPrePlanilla()" style="background:var(--primary,#1a1a2e);color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:12px;cursor:pointer;font-weight:600;">Generar Pre-Planilla</button>
+      <button onclick="plExportarPrePlanilla()" style="background:#5DCAA5;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:12px;cursor:pointer;font-weight:600;" id="plBtnExportar" disabled>Exportar</button>
+    </div>
+
+    <!-- Alertas de viáticos pendientes -->
+    <div id="plViaticosPendientes" style="display:none;background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#856404;"></div>
+
+    <!-- Alertas de horas sin justificar -->
+    <div id="plHorasSinJustificar" style="display:none;background:#f8d7da;border:1px solid #f5c6cb;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#721c24;"></div>
+
+    <div id="plPrePlanillaTabla" style="overflow-x:auto;"></div>
+
+    <!-- Aprobación -->
+    <div id="plAprobacion" style="display:none;margin-top:12px;padding:12px;background:#e8f5e9;border-radius:8px;border:1px solid #a5d6a7;">
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button onclick="plAprobarPlanilla()" style="background:#4CAF50;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:12px;cursor:pointer;font-weight:600;">&#10004; Aprobar Planilla</button>
+        <span style="font-size:11px;color:#2e7d32;">Solo Gerencia Administrativa puede aprobar</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Feriados -->
+  <div id="plSecFeriados" class="pl-section" style="display:none;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <label style="font-weight:600;font-size:13px;">Año:</label>
+      <select id="plFeriadoAnio" style="padding:6px 10px;border:1px solid var(--border,#ccc);border-radius:6px;font-size:13px;" onchange="plCargarFeriados()"></select>
+      <button onclick="plAgregarFeriadoModal()" style="background:#E8A87C;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;">+ Feriado extraordinario</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table id="plTablaFeriados" style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr style="background:var(--primary,#1a1a2e);color:#fff;">
+            <th style="padding:8px 6px;text-align:left;">Fecha</th>
+            <th style="padding:8px 6px;text-align:left;">Nombre</th>
+            <th style="padding:8px 6px;text-align:center;">Tipo</th>
+            <th style="padding:8px 6px;text-align:center;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="plTablaFeriadosBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB: Historial Salarios -->
+  <div id="plSecSalarios" class="pl-section" style="display:none;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <label style="font-weight:600;font-size:13px;">Colaborador:</label>
+      <select id="plSalarioColaborador" style="padding:6px 10px;border:1px solid var(--border,#ccc);border-radius:6px;font-size:13px;" onchange="plCargarHistorialSalarios()">
+        <option value="">Todos</option>
+      </select>
+      <button onclick="plNuevoSalarioModal()" style="background:#E8A87C;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;">+ Cambio salarial</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table id="plTablaSalarios" style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr style="background:var(--primary,#1a1a2e);color:#fff;">
+            <th style="padding:8px 6px;text-align:left;">Colaborador</th>
+            <th style="padding:8px 6px;text-align:right;">Salario</th>
+            <th style="padding:8px 6px;text-align:right;">Tarifa/Hora</th>
+            <th style="padding:8px 6px;text-align:center;">Desde</th>
+            <th style="padding:8px 6px;text-align:center;">Hasta</th>
+            <th style="padding:8px 6px;text-align:left;">Motivo</th>
+          </tr>
+        </thead>
+        <tbody id="plTablaSalariosBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB: Configuración -->
+  <div id="plSecConfig" class="pl-section" style="display:none;">
+    <p style="font-size:12px;color:#666;margin-bottom:12px;">Parámetros del módulo de planilla. Modifica los valores según la legislación vigente.</p>
+    <div id="plConfigLista" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button onclick="plGuardarConfig()" style="background:#E8A87C;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:12px;cursor:pointer;font-weight:600;margin-top:12px;">Guardar configuración</button>
+  </div>
+</div>
+
+<!-- Modal Feriado Extraordinario -->
+<div id="plModalFeriado" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;justify-content:center;align-items:center;">
+  <div style="background:#fff;border-radius:12px;padding:20px;max-width:400px;width:90%;max-height:80vh;overflow-y:auto;">
+    <h3 style="margin:0 0 14px 0;font-size:15px;">Feriado extraordinario</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <input type="text" id="plFerNombre" placeholder="Nombre del feriado" style="padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;">
+      <input type="date" id="plFerFecha" style="padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;">
+      <input type="text" id="plFerDecreto" placeholder="Decreto / referencia (opcional)" style="padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button onclick="plGuardarFeriado()" style="background:#E8A87C;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:12px;cursor:pointer;font-weight:600;">Guardar</button>
+      <button onclick="document.getElementById('plModalFeriado').style.display='none'" style="background:#eee;border:none;border-radius:6px;padding:8px 16px;font-size:12px;cursor:pointer;">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cambio Salarial -->
+<div id="plModalSalario" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;justify-content:center;align-items:center;">
+  <div style="background:#fff;border-radius:12px;padding:20px;max-width:420px;width:90%;max-height:80vh;overflow-y:auto;">
+    <h3 style="margin:0 0 14px 0;font-size:15px;">Registrar cambio salarial</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <select id="plSalColab" style="padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;">
+        <option value="">Seleccione colaborador...</option>
+      </select>
+      <div style="display:flex;gap:8px;">
+        <div style="flex:1;"><label style="font-size:11px;color:#666;">Salario mensual (B/.)</label><input type="number" id="plSalMonto" step="0.01" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;" oninput="plCalcTarifa()"></div>
+        <div style="flex:1;"><label style="font-size:11px;color:#666;">Tarifa/hora (auto)</label><input type="number" id="plSalTarifa" step="0.01" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;" readonly></div>
+      </div>
+      <div><label style="font-size:11px;color:#666;">Fecha desde</label><input type="date" id="plSalDesde" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;"></div>
+      <div><label style="font-size:11px;color:#666;">Motivo</label><input type="text" id="plSalMotivo" placeholder="Ej: Aumento anual, promoción..." style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button onclick="plGuardarSalario()" style="background:#E8A87C;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:12px;cursor:pointer;font-weight:600;">Guardar</button>
+      <button onclick="document.getElementById('plModalSalario').style.display='none'" style="background:#eee;border:none;border-radius:6px;padding:8px 16px;font-size:12px;cursor:pointer;">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.pl-tab{background:none;border:none;border-bottom:3px solid transparent;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#666;white-space:nowrap;font-family:inherit;}
+.pl-tab.active{color:var(--primary,#1a1a2e);border-bottom-color:#E8A87C;}
+.pl-tab:hover{color:var(--primary,#1a1a2e);}
+#plTablaHoras td,#plTablaFeriados td,#plTablaSalarios td{padding:6px;border-bottom:1px solid var(--border,#eee);}
+#plTablaHoras input[type="time"]{padding:4px 6px;border:1px solid var(--border,#ccc);border-radius:4px;font-size:12px;width:80px;}
+.pl-viatico-badge{background:#fff3cd;color:#856404;font-size:10px;padding:2px 6px;border-radius:8px;font-weight:600;}
+.pl-excede-badge{background:#f8d7da;color:#721c24;font-size:10px;padding:2px 6px;border-radius:8px;font-weight:600;}
+</style>
+
 <script>
 var WEBHOOK_AUTH='https://hook.us2.make.com/h39vw2abu22qydiy23hobjb5woc53qa7';
 var WEBHOOK_COT='https://hook.us2.make.com/v2p8mjc1qh0na8e8lgs1nlovonz453e0';
@@ -856,6 +1054,7 @@ var WEBHOOK_DASH='https://hook.us2.make.com/i5eda7jlcihhm5a2skuvdk1tas8o54gx';
 var WEBHOOK_HERR='https://hook.us2.make.com/h772bobeo1wfik0qrnupo9lrk9blltyb';
 var CONSULTA_URL='https://hook.us2.make.com/apdlfnasi6d3hxdgj4f3l4wyr6lndip4';
 var PA_URL='https://hook.us2.make.com/7ewyz9o2o108solu40zj6ovlz2pvjduq';
+var WEBHOOK_PLANILLA='PENDING';
 
 var session={nombre:null,rol:null,id:null};
 var pinBuffer='';
@@ -897,7 +1096,7 @@ function showOnly(id){
   var target=document.getElementById(id);
   if(!target) return;
   var colScreens=['screenModulos','screenDashboard','screenHerramientas'];
-  var blockScreens=['screenSeleccion','screenDX','screenVRF','screenSG','screenEXT','screenSolMedico','screenSolVacaciones','screenSolHerramienta','screenSolMateriales','screenSolSugerencia','screenNuevaHerramienta','screenSolCompra','screenNuevaOT','screenModuloOTs','screenControlOTs','screenAdminClientes','screenPlanificacion'];
+  var blockScreens=['screenSeleccion','screenDX','screenVRF','screenSG','screenEXT','screenSolMedico','screenSolVacaciones','screenSolHerramienta','screenSolMateriales','screenSolSugerencia','screenNuevaHerramienta','screenSolCompra','screenNuevaOT','screenModuloOTs','screenControlOTs','screenAdminClientes','screenPlanificacion','screenPlanilla'];
   if(blockScreens.indexOf(id)!==-1){target.style.display='block';}
   else if(colScreens.indexOf(id)!==-1){target.style.display='flex';target.style.flexDirection='column';}
   else{target.style.display='flex';}
@@ -1218,6 +1417,11 @@ function renderModulos(){
   var planRoles=['Gerencia','Coordinador','Asistente','Administrativa'];
   if(planRoles.indexOf(rol)!==-1){
     cards.push({color:'#7BBFEF',icon:'&#128197;',title:'Planificación',action:'abrirPlanificacion()'});
+  }
+
+  var planillaRoles=['Gerencia','Coordinador','Administrativa'];
+  if(planillaRoles.indexOf(rol)!==-1){
+    cards.push({color:'#E8A87C',icon:'&#128176;',title:'Planilla',action:'abrirPlanilla()'});
   }
 
   cards.forEach(function(c){
@@ -1997,19 +2201,20 @@ function renderAccesos(){
 
   var btnAdminClientes={icon:'&#127970;',label:'Administrar clientes',color:'#5DCAA5',action:'abrirAdminClientes()'};
   var btnPlanificacion={icon:'&#128197;',label:'Planificación',color:'#7BBFEF',action:'abrirPlanificacion()'};
+  var btnPlanilla={icon:'&#128176;',label:'Planilla',color:'#E8A87C',action:'abrirPlanilla()'};
 
   if(rol==='Tecnico'||rol==='Ayudante'||rol==='ServiciosProfesionales'){
     btns=[btnInforme,btnHerramienta,btnMateriales,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Supervisor'){
     btns=[btnOTs,btnHerramientasHistorial,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Coordinador'){
-    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnCompra,btnCotizaciones,btnAdminClientes,btnMedico,btnVacaciones,btnSugerencia];
+    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Gerencia'){
-    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnCompra,btnCotizaciones,btnAdminClientes];
+    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes];
   } else if(rol==='Asistente'){
     btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnCompra,btnCotizaciones,btnAdminClientes,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Administrativa'){
-    btns=[btnHerramientasGestion,btnPlanificacion,btnCompra,btnCotizaciones,btnAdminClientes,btnMedico,btnVacaciones,btnSugerencia];
+    btns=[btnHerramientasGestion,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes,btnMedico,btnVacaciones,btnSugerencia];
   }
 
   btns.forEach(function(b){
@@ -8973,6 +9178,829 @@ function planFiltroSolChip(el,estado){
   document.querySelectorAll('#planAdminMis .plan-filter-chip').forEach(function(c){c.classList.remove('active');});
   el.classList.add('active');
 }
+
+/* =====================================================================
+   MÓDULO PLANILLA — Ingecord
+   ===================================================================== */
+var plPersonalCache=[];
+var plHorasCache=[];
+var plFeriadosCache=[];
+var plSalariosCache=[];
+var plConfigCache=[];
+var plPrePlanillaData=null;
+var plTabActual='horas';
+
+/* --- Feriados fijos de Panamá --- */
+var PL_FERIADOS_FIJOS=[
+  {mes:1,dia:1,nombre:'Año Nuevo'},
+  {mes:1,dia:9,nombre:'Día de los Mártires'},
+  {mes:5,dia:1,nombre:'Día del Trabajo'},
+  {mes:11,dia:3,nombre:'Separación de Colombia'},
+  {mes:11,dia:5,nombre:'Consolidación Separación'},
+  {mes:11,dia:10,nombre:'Grito de Independencia (Los Santos)'},
+  {mes:11,dia:28,nombre:'Independencia de España'},
+  {mes:12,dia:8,nombre:'Día de las Madres'},
+  {mes:12,dia:20,nombre:'Duelo Invasión 1989'},
+  {mes:12,dia:25,nombre:'Navidad'}
+];
+
+/* --- Calcular Pascua (algoritmo de Meeus/Jones/Butcher) --- */
+function plCalcularPascua(anio){
+  var a=anio%19,b=Math.floor(anio/100),c=anio%100;
+  var d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25);
+  var g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30;
+  var i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7;
+  var m=Math.floor((a+11*h+22*l)/451);
+  var mes=Math.floor((h+l-7*m+114)/31);
+  var dia=((h+l-7*m+114)%31)+1;
+  return new Date(anio,mes-1,dia);
+}
+
+/* --- Obtener feriados móviles de un año --- */
+function plFeriadosMoviles(anio){
+  var pascua=plCalcularPascua(anio);
+  var martesCarn=new Date(pascua);
+  martesCarn.setDate(martesCarn.getDate()-47);
+  var viernesSanto=new Date(pascua);
+  viernesSanto.setDate(viernesSanto.getDate()-2);
+  return [
+    {fecha:martesCarn,nombre:'Martes de Carnaval',tipo:'Movil'},
+    {fecha:viernesSanto,nombre:'Viernes Santo',tipo:'Movil'}
+  ];
+}
+
+/* --- Verificar si una fecha es feriado --- */
+function plEsFeriado(fecha){
+  var d=new Date(fecha);
+  var anio=d.getFullYear(),mes=d.getMonth()+1,dia=d.getDate();
+  // Fijos
+  for(var i=0;i<PL_FERIADOS_FIJOS.length;i++){
+    if(PL_FERIADOS_FIJOS[i].mes===mes&&PL_FERIADOS_FIJOS[i].dia===dia) return PL_FERIADOS_FIJOS[i].nombre;
+  }
+  // Móviles
+  var moviles=plFeriadosMoviles(anio);
+  for(var j=0;j<moviles.length;j++){
+    var fm=moviles[j].fecha;
+    if(fm.getMonth()+1===mes&&fm.getDate()===dia) return moviles[j].nombre;
+  }
+  // Extraordinarios del cache
+  for(var k=0;k<plFeriadosCache.length;k++){
+    var fe=plFeriadosCache[k];
+    if((fe.TipoFeriado||fe.Tipo)==='Extraordinario'&&fe.Fecha){
+      var fd=new Date(fe.Fecha);
+      if(fd.getFullYear()===anio&&fd.getMonth()+1===mes&&fd.getDate()===dia) return fe.Title||'Feriado extraordinario';
+    }
+  }
+  return false;
+}
+
+/* --- Tipo de día --- */
+function plTipoDia(fecha){
+  var d=new Date(fecha);
+  if(plEsFeriado(fecha)) return 'Feriado';
+  if(d.getDay()===0) return 'Domingo';
+  return 'Ordinario';
+}
+
+/* --- Cálculo de horas y sobretiempo --- */
+function plCalcularHoras(entrada,salida,tipoDia){
+  // entrada y salida son strings "HH:MM"
+  if(!entrada||!salida) return {ordinarias:0,extraDiurnas:0,extraNocturnas:0,excedeLimit:false,viatico:false};
+  var he=parseInt(entrada.split(':')[0])*60+parseInt(entrada.split(':')[1]);
+  var hs=parseInt(salida.split(':')[0])*60+parseInt(salida.split(':')[1]);
+  if(hs<=he) return {ordinarias:0,extraDiurnas:0,extraNocturnas:0,excedeLimit:false,viatico:false};
+
+  var totalMin=hs-he;
+  var totalHoras=totalMin/60;
+
+  // Jornada ordinaria: L-V 8h, Sáb 5h
+  var jornadaOrd=8; // default L-V
+  var d=new Date();
+  // Para sábados, la jornada ordinaria es 5h (7am-12pm)
+  // Usaremos el tipoDia pasado y la fecha real del registro
+  // Simplificación: si totalHoras<=jornadaOrd → todo ordinario
+
+  var ordinarias=Math.min(totalHoras,jornadaOrd);
+  var extras=Math.max(0,totalHoras-jornadaOrd);
+
+  // Separar extras diurnas (antes 18:00) y nocturnas (después 18:00)
+  var limiteNocturno=18*60; // 6 PM en minutos
+  var extraDiurnas=0,extraNocturnas=0;
+
+  if(extras>0){
+    var inicioExtra=he+jornadaOrd*60;
+    var finExtra=hs;
+    // Minutos extra en período diurno (antes 18:00)
+    var minExtraDiur=0,minExtraNoc=0;
+    if(inicioExtra<limiteNocturno){
+      minExtraDiur=Math.min(finExtra,limiteNocturno)-inicioExtra;
+      if(minExtraDiur<0) minExtraDiur=0;
+    }
+    if(finExtra>limiteNocturno){
+      minExtraNoc=finExtra-Math.max(inicioExtra,limiteNocturno);
+      if(minExtraNoc<0) minExtraNoc=0;
+    }
+    extraDiurnas=minExtraDiur/60;
+    extraNocturnas=minExtraNoc/60;
+  }
+
+  // Excede límite: más de 3 horas extra por día
+  var excedeLimit=(extras>3);
+
+  // Viático: si salida después de 18:30
+  var viaticoLimite=18*60+30;
+  var viatico=(hs>viaticoLimite);
+
+  return {
+    ordinarias:Math.round(ordinarias*100)/100,
+    extraDiurnas:Math.round(extraDiurnas*100)/100,
+    extraNocturnas:Math.round(extraNocturnas*100)/100,
+    excedeLimit:excedeLimit,
+    viatico:viatico
+  };
+}
+
+/* --- Calcular costo de horas según tipo de día (Código de Trabajo Panamá) --- */
+function plCalcularCosto(horas,tarifaHora,tipoDia){
+  if(!tarifaHora) return 0;
+  var costoOrd=horas.ordinarias*tarifaHora;
+  var recargoDiurno=1.25; // 25% recargo
+  var recargoNocturno=1.50; // 50% recargo
+
+  if(tipoDia==='Domingo'){
+    // Domingo: todo a 1.5x
+    costoOrd=horas.ordinarias*tarifaHora*1.50;
+    recargoDiurno=1.50*1.25; // extras diurnas en domingo
+    recargoNocturno=1.50*1.50; // extras nocturnas en domingo
+  } else if(tipoDia==='Feriado'){
+    // Feriado: todo a 2.5x
+    costoOrd=horas.ordinarias*tarifaHora*2.50;
+    recargoDiurno=2.50*1.25; // extras diurnas en feriado = 3.125x
+    recargoNocturno=2.50*1.50; // extras nocturnas en feriado
+  }
+
+  var costoExtraD=horas.extraDiurnas*tarifaHora*recargoDiurno;
+  var costoExtraN=horas.extraNocturnas*tarifaHora*recargoNocturno;
+
+  // Si excede límite de 3 horas: 75% adicional encadenado
+  if(horas.excedeLimit){
+    var horasExceso=(horas.extraDiurnas+horas.extraNocturnas)-3;
+    if(horasExceso>0){
+      costoExtraD+=horasExceso*tarifaHora*0.75; // recargo adicional
+    }
+  }
+
+  return Math.round((costoOrd+costoExtraD+costoExtraN)*100)/100;
+}
+
+/* --- Calcular tarifa por hora desde salario mensual --- */
+function plCalcTarifa(){
+  var salario=parseFloat(document.getElementById('plSalMonto').value)||0;
+  // Tarifa = salario / (4.33 semanas × 48 horas/semana) ≈ salario / 208
+  var tarifa=salario>0?Math.round((salario/208)*100)/100:0;
+  document.getElementById('plSalTarifa').value=tarifa;
+}
+
+/* --- ABRIR PLANILLA --- */
+function abrirPlanilla(){
+  showOnly('screenPlanilla');
+  var hoy=new Date();
+  document.getElementById('plHorasFecha').value=hoy.toISOString().split('T')[0];
+
+  // Poblar año en feriados
+  var selAnio=document.getElementById('plFeriadoAnio');
+  selAnio.innerHTML='';
+  for(var a=hoy.getFullYear()-1;a<=hoy.getFullYear()+1;a++){
+    var o=document.createElement('option');
+    o.value=a;o.textContent=a;
+    if(a===hoy.getFullYear()) o.selected=true;
+    selAnio.appendChild(o);
+  }
+
+  // Poblar períodos
+  plPoblarPeriodos();
+
+  // Cargar datos iniciales
+  plCargarPersonal();
+}
+
+/* --- Cambiar tab --- */
+function plCambiarTab(tab,el){
+  plTabActual=tab;
+  document.querySelectorAll('.pl-tab').forEach(function(t){t.classList.remove('active');});
+  if(el) el.classList.add('active');
+  var secciones=['horas','asociar','preplanilla','feriados','salarios','config'];
+  secciones.forEach(function(s){
+    var sec=document.getElementById('plSec'+s.charAt(0).toUpperCase()+s.slice(1));
+    if(sec) sec.style.display=(s===tab)?'block':'none';
+  });
+
+  if(tab==='feriados') plCargarFeriados();
+  if(tab==='salarios') plCargarHistorialSalarios();
+  if(tab==='config') plCargarConfig();
+}
+
+/* --- Poblar períodos quincenales --- */
+function plPoblarPeriodos(){
+  var hoy=new Date();
+  var periodos=[];
+  for(var m=-2;m<=1;m++){
+    var d=new Date(hoy.getFullYear(),hoy.getMonth()+m,1);
+    var anio=d.getFullYear(),mes=d.getMonth();
+    var mesNombre=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][mes];
+    periodos.push({value:anio+'-'+(mes+1)+'-Q1',label:'1-15 '+mesNombre+' '+anio});
+    periodos.push({value:anio+'-'+(mes+1)+'-Q2',label:'16-'+new Date(anio,mes+1,0).getDate()+' '+mesNombre+' '+anio});
+  }
+  var selAsociar=document.getElementById('plAsociarPeriodo');
+  var selCorte=document.getElementById('plCortePeriodo');
+  periodos.forEach(function(p){
+    var o1=document.createElement('option');o1.value=p.value;o1.textContent=p.label;
+    var o2=o1.cloneNode(true);
+    selAsociar.appendChild(o1);
+    selCorte.appendChild(o2);
+  });
+}
+
+/* --- Cargar personal --- */
+function plCargarPersonal(){
+  if(WEBHOOK_PLANILLA==='PENDING'){
+    // Sin webhook aún — cargar desde admin clientes webhook como fallback
+    fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_PERSONAL'})})
+    .then(function(r){return r.json();})
+    .then(function(data){
+      plPersonalCache=Array.isArray(data)?data:(data.value||data.results||[]);
+      plPersonalCache=plPersonalCache.filter(function(p){return p.Activo!==false;});
+      plRenderDropdownsPersonal();
+      plCargarHorasDia();
+    }).catch(function(err){
+      console.warn('plCargarPersonal fallback failed:',err);
+      // Intentar con webhook planilla cuando esté disponible
+      plPersonalCache=[];
+      plCargarHorasDia();
+    });
+    return;
+  }
+
+  fetch(WEBHOOK_PLANILLA,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_PERSONAL'})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    plPersonalCache=Array.isArray(data)?data:(data.value||data.results||[]);
+    plPersonalCache=plPersonalCache.filter(function(p){return p.Activo!==false;});
+    plRenderDropdownsPersonal();
+    plCargarHorasDia();
+  }).catch(function(err){
+    console.error('Error cargando personal:',err);
+  });
+}
+
+/* --- Poblar dropdowns con personal --- */
+function plRenderDropdownsPersonal(){
+  var selSalColab=document.getElementById('plSalColab');
+  var selSalFilter=document.getElementById('plSalarioColaborador');
+  selSalColab.innerHTML='<option value="">Seleccione colaborador...</option>';
+  selSalFilter.innerHTML='<option value="">Todos</option>';
+  plPersonalCache.forEach(function(p){
+    var nombre=p.Title||p.Nombre||'Sin nombre';
+    var o1=document.createElement('option');o1.value=p.id||p.ID||'';o1.textContent=nombre;
+    var o2=o1.cloneNode(true);
+    selSalColab.appendChild(o1);
+    selSalFilter.appendChild(o2);
+  });
+}
+
+/* --- Cargar horas del día seleccionado --- */
+function plCargarHorasDia(){
+  var fecha=document.getElementById('plHorasFecha').value;
+  if(!fecha) return;
+
+  // Mostrar tipo de día
+  var tipo=plTipoDia(fecha);
+  var badge=document.getElementById('plHorasTipoDia');
+  var ferNombre=plEsFeriado(fecha);
+  if(ferNombre){
+    badge.textContent='🔴 Feriado: '+ferNombre;
+    badge.style.background='#f8d7da';badge.style.color='#721c24';
+  } else if(tipo==='Domingo'){
+    badge.textContent='🟡 Domingo';
+    badge.style.background='#fff3cd';badge.style.color='#856404';
+  } else {
+    badge.textContent='Día ordinario';
+    badge.style.background='#d4edda';badge.style.color='#155724';
+  }
+
+  // Renderizar filas para cada colaborador
+  var tbody=document.getElementById('plTablaHorasBody');
+  tbody.innerHTML='';
+
+  if(plPersonalCache.length===0){
+    tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px;color:#999;">Sin datos de personal. Verifica que el webhook esté configurado.</td></tr>';
+    return;
+  }
+
+  plPersonalCache.forEach(function(p,idx){
+    var nombre=p.Title||p.Nombre||'Sin nombre';
+    var rol=p.Rol||'';
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td style="font-weight:600;">'+nombre+'<br><span style="font-size:10px;color:#999;">'+rol+'</span></td>'+
+      '<td style="text-align:center;"><input type="time" id="plHE_'+idx+'" value="07:00" onchange="plRecalcFila('+idx+')"></td>'+
+      '<td style="text-align:center;"><input type="time" id="plHS_'+idx+'" value="'+(new Date(fecha).getDay()===6?'12:00':'16:00')+'" onchange="plRecalcFila('+idx+')"></td>'+
+      '<td style="text-align:center;" id="plOrd_'+idx+'">—</td>'+
+      '<td style="text-align:center;" id="plExD_'+idx+'">—</td>'+
+      '<td style="text-align:center;" id="plExN_'+idx+'">—</td>'+
+      '<td style="text-align:center;" id="plViat_'+idx+'"></td>'+
+      '<td style="text-align:center;"><button onclick="plRecalcFila('+idx+')" style="background:none;border:none;cursor:pointer;font-size:14px;" title="Recalcular">&#128260;</button></td>';
+    tbody.appendChild(tr);
+    plRecalcFila(idx);
+  });
+}
+
+/* --- Recalcular fila individual --- */
+function plRecalcFila(idx){
+  var fecha=document.getElementById('plHorasFecha').value;
+  var entrada=document.getElementById('plHE_'+idx).value;
+  var salida=document.getElementById('plHS_'+idx).value;
+  var tipo=plTipoDia(fecha);
+
+  // Ajustar jornada para sábados
+  var d=new Date(fecha);
+  var calc=plCalcularHoras(entrada,salida,tipo);
+
+  // Si es sábado, jornada ordinaria = 5h
+  if(d.getDay()===6){
+    var he=parseInt(entrada.split(':')[0])*60+parseInt(entrada.split(':')[1]);
+    var hs=parseInt(salida.split(':')[0])*60+parseInt(salida.split(':')[1]);
+    var totalH=(hs-he)/60;
+    calc.ordinarias=Math.min(totalH,5);
+    var extras=Math.max(0,totalH-5);
+    // Recalcular extras con jornada de 5h
+    var limNoc=18*60;
+    var inicioExtra=he+5*60;
+    calc.extraDiurnas=0;calc.extraNocturnas=0;
+    if(extras>0){
+      if(inicioExtra<limNoc){
+        calc.extraDiurnas=Math.min(hs,limNoc)-inicioExtra;
+        if(calc.extraDiurnas<0) calc.extraDiurnas=0;
+        calc.extraDiurnas=calc.extraDiurnas/60;
+      }
+      if(hs>limNoc){
+        calc.extraNocturnas=(hs-Math.max(inicioExtra,limNoc))/60;
+        if(calc.extraNocturnas<0) calc.extraNocturnas=0;
+      }
+    }
+    calc.excedeLimit=(extras>3);
+  }
+
+  document.getElementById('plOrd_'+idx).textContent=calc.ordinarias.toFixed(1);
+  document.getElementById('plExD_'+idx).textContent=calc.extraDiurnas>0?calc.extraDiurnas.toFixed(1):'—';
+  document.getElementById('plExN_'+idx).textContent=calc.extraNocturnas>0?calc.extraNocturnas.toFixed(1):'—';
+
+  var viatCell=document.getElementById('plViat_'+idx);
+  viatCell.innerHTML='';
+  if(calc.viatico){
+    viatCell.innerHTML='<span class="pl-viatico-badge">&#127860; Viático</span>';
+  }
+  if(calc.excedeLimit){
+    viatCell.innerHTML+=' <span class="pl-excede-badge">&#9888; Excede 3h</span>';
+  }
+}
+
+/* --- Guardar todas las horas del día --- */
+function plGuardarTodasHoras(){
+  var fecha=document.getElementById('plHorasFecha').value;
+  if(!fecha){alert('Selecciona una fecha.');return;}
+  var tipo=plTipoDia(fecha);
+  var registros=[];
+
+  plPersonalCache.forEach(function(p,idx){
+    var entrada=document.getElementById('plHE_'+idx).value;
+    var salida=document.getElementById('plHS_'+idx).value;
+    if(!entrada||!salida) return;
+    var calc=plCalcularHoras(entrada,salida,tipo);
+    var d=new Date(fecha);
+    if(d.getDay()===6){
+      var he=parseInt(entrada.split(':')[0])*60+parseInt(entrada.split(':')[1]);
+      var hs=parseInt(salida.split(':')[0])*60+parseInt(salida.split(':')[1]);
+      var totalH=(hs-he)/60;
+      calc.ordinarias=Math.min(totalH,5);
+      var extras=Math.max(0,totalH-5);
+      var limNoc=18*60;var inicioExtra=he+5*60;
+      calc.extraDiurnas=0;calc.extraNocturnas=0;
+      if(extras>0){
+        if(inicioExtra<limNoc){calc.extraDiurnas=Math.min(hs,limNoc)-inicioExtra;if(calc.extraDiurnas<0)calc.extraDiurnas=0;calc.extraDiurnas/=60;}
+        if(hs>limNoc){calc.extraNocturnas=(hs-Math.max(inicioExtra,limNoc))/60;if(calc.extraNocturnas<0)calc.extraNocturnas=0;}
+      }
+      calc.excedeLimit=(extras>3);
+    }
+
+    registros.push({
+      ColaboradorId:p.id||p.ID,
+      Colaborador:p.Title||p.Nombre,
+      Fecha:fecha,
+      HoraEntrada:entrada,
+      HoraSalida:salida,
+      HorasOrdinarias:calc.ordinarias,
+      HorasExtraDiurnas:calc.extraDiurnas,
+      HorasExtraNocturnas:calc.extraNocturnas,
+      ExcedeLimit:calc.excedeLimit,
+      Viatico:calc.viatico,
+      TipoDia:tipo,
+      Registrado_Por:session.nombre,
+      Periodo:plDetectarPeriodo(fecha)
+    });
+  });
+
+  if(registros.length===0){alert('No hay registros para guardar.');return;}
+
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+  var statusEl=document.getElementById('plHorasStatus');
+  statusEl.textContent='Guardando '+registros.length+' registros...';
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GUARDAR_HORAS',payload:{registros:registros}})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    statusEl.textContent='✅ '+registros.length+' registros guardados ('+new Date().toLocaleTimeString()+')';
+  }).catch(function(err){
+    statusEl.textContent='❌ Error al guardar. Intenta de nuevo.';
+    console.error('Error guardando horas:',err);
+  });
+}
+
+/* --- Detectar período quincenal --- */
+function plDetectarPeriodo(fecha){
+  var d=new Date(fecha);
+  var anio=d.getFullYear(),mes=d.getMonth()+1,dia=d.getDate();
+  return anio+'-'+mes+'-'+(dia<=15?'Q1':'Q2');
+}
+
+/* --- FERIADOS --- */
+function plCargarFeriados(){
+  var anio=parseInt(document.getElementById('plFeriadoAnio').value);
+  if(!anio) return;
+  var tbody=document.getElementById('plTablaFeriadosBody');
+  tbody.innerHTML='';
+
+  // Fijos
+  PL_FERIADOS_FIJOS.forEach(function(f){
+    var fecha=new Date(anio,f.mes-1,f.dia);
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+fecha.toLocaleDateString('es-PA')+'</td><td>'+f.nombre+'</td><td style="text-align:center;"><span style="background:#d4edda;color:#155724;padding:2px 8px;border-radius:8px;font-size:10px;">Fijo</span></td><td style="text-align:center;color:#999;">—</td>';
+    tbody.appendChild(tr);
+  });
+
+  // Móviles
+  plFeriadosMoviles(anio).forEach(function(f){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+f.fecha.toLocaleDateString('es-PA')+'</td><td>'+f.nombre+'</td><td style="text-align:center;"><span style="background:#fff3cd;color:#856404;padding:2px 8px;border-radius:8px;font-size:10px;">Móvil</span></td><td style="text-align:center;color:#999;">Auto</td>';
+    tbody.appendChild(tr);
+  });
+
+  // Extraordinarios (del backend)
+  plFeriadosCache.filter(function(f){return (f.TipoFeriado||f.Tipo)==='Extraordinario'&&f.Anio==anio;}).forEach(function(f){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+(f.Fecha?new Date(f.Fecha).toLocaleDateString('es-PA'):'')+'</td><td>'+(f.Title||'')+'</td><td style="text-align:center;"><span style="background:#f8d7da;color:#721c24;padding:2px 8px;border-radius:8px;font-size:10px;">Extraordinario</span></td><td style="text-align:center;"><button onclick="plEliminarFeriado(\''+f.id+'\')" style="background:none;border:none;cursor:pointer;color:#dc3545;" title="Eliminar"><i class="ti ti-ban"></i> &#10006;</button></td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function plAgregarFeriadoModal(){
+  document.getElementById('plFerNombre').value='';
+  document.getElementById('plFerFecha').value='';
+  document.getElementById('plFerDecreto').value='';
+  document.getElementById('plModalFeriado').style.display='flex';
+}
+
+function plGuardarFeriado(){
+  var nombre=document.getElementById('plFerNombre').value.trim();
+  var fecha=document.getElementById('plFerFecha').value;
+  var decreto=document.getElementById('plFerDecreto').value.trim();
+  if(!nombre||!fecha){alert('Nombre y fecha son requeridos.');return;}
+
+  var anio=new Date(fecha).getFullYear();
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'CREAR_FERIADO',payload:{Title:nombre,Fecha:fecha,TipoFeriado:'Extraordinario',Anio:anio,Activo:true,Decreto:decreto}})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    document.getElementById('plModalFeriado').style.display='none';
+    plFeriadosCache.push({id:data.id||'new',Title:nombre,Fecha:fecha,TipoFeriado:'Extraordinario',Anio:anio,Decreto:decreto});
+    plCargarFeriados();
+  }).catch(function(err){
+    alert('Error al guardar feriado.');console.error(err);
+  });
+}
+
+function plEliminarFeriado(id){
+  if(!confirm('¿Eliminar este feriado extraordinario?')) return;
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ELIMINAR_FERIADO',payload:{id:id}})})
+  .then(function(){
+    plFeriadosCache=plFeriadosCache.filter(function(f){return f.id!==id;});
+    plCargarFeriados();
+  }).catch(function(err){alert('Error al eliminar.');console.error(err);});
+}
+
+/* --- HISTORIAL SALARIOS --- */
+function plCargarHistorialSalarios(){
+  var colabId=document.getElementById('plSalarioColaborador').value;
+  var tbody=document.getElementById('plTablaSalariosBody');
+  tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px;color:#999;">Cargando...</td></tr>';
+
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+  var payload={action:'GET_HISTORIAL_SALARIOS'};
+  if(colabId) payload.payload={colaboradorId:colabId};
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    plSalariosCache=Array.isArray(data)?data:(data.value||data.results||[]);
+    tbody.innerHTML='';
+    if(plSalariosCache.length===0){
+      tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px;color:#999;">Sin registros de historial salarial</td></tr>';
+      return;
+    }
+    plSalariosCache.forEach(function(s){
+      var tr=document.createElement('tr');
+      var vigente=!s.FechaHasta;
+      tr.innerHTML='<td style="font-weight:'+(vigente?'700':'400')+';">'+(s.ColaboradorNombre||s.Title||'')+(vigente?' <span style="color:#4CAF50;font-size:10px;">● Vigente</span>':'')+'</td>'+
+        '<td style="text-align:right;">B/. '+(parseFloat(s.SalarioMensual)||0).toFixed(2)+'</td>'+
+        '<td style="text-align:right;">B/. '+(parseFloat(s.TarifaHora)||0).toFixed(2)+'</td>'+
+        '<td style="text-align:center;">'+(s.FechaDesde?new Date(s.FechaDesde).toLocaleDateString('es-PA'):'')+'</td>'+
+        '<td style="text-align:center;">'+(s.FechaHasta?new Date(s.FechaHasta).toLocaleDateString('es-PA'):'<span style="color:#4CAF50;">Actual</span>')+'</td>'+
+        '<td>'+(s.Motivo||'')+'</td>';
+      tbody.appendChild(tr);
+    });
+  }).catch(function(err){
+    tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px;color:#c00;">Error al cargar historial</td></tr>';
+    console.error(err);
+  });
+}
+
+function plNuevoSalarioModal(){
+  document.getElementById('plSalMonto').value='';
+  document.getElementById('plSalTarifa').value='';
+  document.getElementById('plSalDesde').value=new Date().toISOString().split('T')[0];
+  document.getElementById('plSalMotivo').value='';
+  document.getElementById('plSalColab').selectedIndex=0;
+  document.getElementById('plModalSalario').style.display='flex';
+}
+
+function plGuardarSalario(){
+  var colabId=document.getElementById('plSalColab').value;
+  var salario=parseFloat(document.getElementById('plSalMonto').value);
+  var tarifa=parseFloat(document.getElementById('plSalTarifa').value);
+  var desde=document.getElementById('plSalDesde').value;
+  var motivo=document.getElementById('plSalMotivo').value.trim();
+
+  if(!colabId||!salario||!desde){alert('Colaborador, salario y fecha son requeridos.');return;}
+
+  var colabNombre='';
+  plPersonalCache.forEach(function(p){if((p.id||p.ID)==colabId) colabNombre=p.Title||p.Nombre;});
+
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'CREAR_HISTORIAL_SALARIO',payload:{ColaboradorId:colabId,ColaboradorNombre:colabNombre,SalarioMensual:salario,TarifaHora:tarifa,FechaDesde:desde,Motivo:motivo,Registrado_Por:session.nombre}})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    document.getElementById('plModalSalario').style.display='none';
+    alert('Cambio salarial registrado. El registro anterior se cierra automáticamente.');
+    plCargarHistorialSalarios();
+  }).catch(function(err){
+    alert('Error al guardar cambio salarial.');console.error(err);
+  });
+}
+
+/* --- CONFIGURACIÓN --- */
+function plCargarConfig(){
+  var lista=document.getElementById('plConfigLista');
+  lista.innerHTML='<div style="text-align:center;padding:20px;color:#999;">Cargando configuración...</div>';
+
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_CONFIG_PLANILLA'})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    plConfigCache=Array.isArray(data)?data:(data.value||data.results||[]);
+    lista.innerHTML='';
+    if(plConfigCache.length===0){
+      // Mostrar configuración por defecto (local)
+      var defaults=[
+        {Title:'RECARGO_EXTRA_DIURNA',Valor:'1.25',Descripcion:'Multiplicador horas extra en periodo diurno'},
+        {Title:'RECARGO_EXTRA_NOCTURNA',Valor:'1.50',Descripcion:'Multiplicador horas extra en periodo nocturno'},
+        {Title:'RECARGO_DOMINGO',Valor:'1.50',Descripcion:'Multiplicador día domingo (Art. 48)'},
+        {Title:'RECARGO_FERIADO',Valor:'2.50',Descripcion:'Multiplicador feriado nacional (Art. 49)'},
+        {Title:'LIMITE_EXTRAS_DIA',Valor:'3',Descripcion:'Máximo horas extra por día'},
+        {Title:'LIMITE_EXTRAS_SEMANA',Valor:'9',Descripcion:'Máximo horas extra por semana'},
+        {Title:'RECARGO_EXCESO',Valor:'0.75',Descripcion:'Recargo adicional al exceder límite de extras'},
+        {Title:'HORA_VIATICO',Valor:'18:30',Descripcion:'Hora límite para generar alerta de viático'},
+        {Title:'MONTO_VIATICO',Valor:'10.00',Descripcion:'Monto diario de viático (B/.)'},
+        {Title:'CSS_EMPLEADO',Valor:'0.0975',Descripcion:'Tasa CSS empleado (9.75%)'}
+      ];
+      plConfigCache=defaults;
+    }
+
+    plConfigCache.forEach(function(c,i){
+      var div=document.createElement('div');
+      div.style.cssText='display:flex;gap:10px;align-items:center;padding:8px 12px;background:#f8f9fa;border-radius:6px;';
+      div.innerHTML='<div style="flex:1;"><strong style="font-size:12px;">'+c.Title+'</strong><br><span style="font-size:11px;color:#666;">'+
+        (c.Descripcion||'')+'</span></div>'+
+        '<input type="text" id="plCfg_'+i+'" value="'+(c.Valor||'')+'" style="width:80px;padding:6px;border:1px solid #ccc;border-radius:4px;font-size:13px;text-align:center;">';
+      lista.appendChild(div);
+    });
+  }).catch(function(err){
+    lista.innerHTML='<div style="text-align:center;padding:20px;color:#c00;">Error al cargar configuración</div>';
+    console.error(err);
+  });
+}
+
+function plGuardarConfig(){
+  var configs=[];
+  plConfigCache.forEach(function(c,i){
+    var val=document.getElementById('plCfg_'+i).value;
+    configs.push({Title:c.Title,Valor:val,Descripcion:c.Descripcion});
+  });
+
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GUARDAR_CONFIG_PLANILLA',payload:{configs:configs}})})
+  .then(function(r){return r.json();})
+  .then(function(){alert('Configuración guardada.');})
+  .catch(function(err){alert('Error al guardar configuración.');console.error(err);});
+}
+
+/* --- PRE-PLANILLA --- */
+function plGenerarPrePlanilla(){
+  var periodo=document.getElementById('plCortePeriodo').value;
+  if(!periodo){alert('Selecciona un período de corte.');return;}
+
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+  var contenedor=document.getElementById('plPrePlanillaTabla');
+  contenedor.innerHTML='<div style="text-align:center;padding:30px;color:#999;">Generando pre-planilla...</div>';
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_PREPLANILLA',payload:{periodo:periodo}})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var registros=Array.isArray(data)?data:(data.value||data.results||[]);
+    plPrePlanillaData=registros;
+
+    if(registros.length===0){
+      contenedor.innerHTML='<div style="text-align:center;padding:30px;color:#999;">No hay registros de horas para este período.</div>';
+      return;
+    }
+
+    // Agrupar por colaborador
+    var porColab={};
+    registros.forEach(function(r){
+      var key=r.ColaboradorId||r.Colaborador;
+      if(!porColab[key]) porColab[key]={nombre:r.Colaborador||r.ColaboradorNombre||'',hOrd:0,hExD:0,hExN:0,viaticos:0,sinOT:0,dias:0};
+      porColab[key].hOrd+=(parseFloat(r.HorasOrdinarias)||0);
+      porColab[key].hExD+=(parseFloat(r.HorasExtraDiurnas)||0);
+      porColab[key].hExN+=(parseFloat(r.HorasExtraNocturnas)||0);
+      if(r.Viatico) porColab[key].viaticos++;
+      if(!r.OT_Asociada) porColab[key].sinOT++;
+      porColab[key].dias++;
+    });
+
+    var html='<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+    html+='<thead><tr style="background:var(--primary,#1a1a2e);color:#fff;">';
+    html+='<th style="padding:8px 6px;text-align:left;">Colaborador</th>';
+    html+='<th style="padding:8px 6px;text-align:center;">Días</th>';
+    html+='<th style="padding:8px 6px;text-align:right;">H. Ord.</th>';
+    html+='<th style="padding:8px 6px;text-align:right;">H. Ext.D</th>';
+    html+='<th style="padding:8px 6px;text-align:right;">H. Ext.N</th>';
+    html+='<th style="padding:8px 6px;text-align:center;">Viáticos</th>';
+    html+='<th style="padding:8px 6px;text-align:center;">Sin OT</th>';
+    html+='</tr></thead><tbody>';
+
+    // Alertas
+    var viaticosPend=[];
+    var sinJustificar=[];
+
+    Object.keys(porColab).forEach(function(k){
+      var c=porColab[k];
+      var alertClass=c.sinOT>0?' style="background:#fff3cd;"':'';
+      html+='<tr'+alertClass+'>';
+      html+='<td style="padding:6px;font-weight:600;">'+c.nombre+'</td>';
+      html+='<td style="padding:6px;text-align:center;">'+c.dias+'</td>';
+      html+='<td style="padding:6px;text-align:right;">'+c.hOrd.toFixed(1)+'</td>';
+      html+='<td style="padding:6px;text-align:right;">'+(c.hExD>0?c.hExD.toFixed(1):'—')+'</td>';
+      html+='<td style="padding:6px;text-align:right;">'+(c.hExN>0?c.hExN.toFixed(1):'—')+'</td>';
+      html+='<td style="padding:6px;text-align:center;">'+(c.viaticos>0?'<span class="pl-viatico-badge">'+c.viaticos+' días</span>':'—')+'</td>';
+      html+='<td style="padding:6px;text-align:center;">'+(c.sinOT>0?'<span class="pl-excede-badge">'+c.sinOT+' días</span>':'✅')+'</td>';
+      html+='</tr>';
+
+      if(c.viaticos>0) viaticosPend.push(c.nombre+': '+c.viaticos+' día(s)');
+      if(c.sinOT>0) sinJustificar.push(c.nombre+': '+c.sinOT+' día(s) sin OT');
+    });
+
+    html+='</tbody></table>';
+    contenedor.innerHTML=html;
+
+    // Alertas de viáticos
+    var viDiv=document.getElementById('plViaticosPendientes');
+    if(viaticosPend.length>0){
+      viDiv.style.display='block';
+      viDiv.innerHTML='<strong>&#127860; Viáticos pendientes:</strong><br>'+viaticosPend.join('<br>');
+    } else { viDiv.style.display='none'; }
+
+    // Alertas sin justificar
+    var sjDiv=document.getElementById('plHorasSinJustificar');
+    if(sinJustificar.length>0){
+      sjDiv.style.display='block';
+      sjDiv.innerHTML='<strong>&#9888; Horas sin OT asociada (sin justificar):</strong><br>'+sinJustificar.join('<br>');
+    } else { sjDiv.style.display='none'; }
+
+    // Habilitar exportar
+    document.getElementById('plBtnExportar').disabled=false;
+
+    // Mostrar aprobación si es Gerencia
+    if(session.rol==='Gerencia'){
+      document.getElementById('plAprobacion').style.display='block';
+    }
+  }).catch(function(err){
+    contenedor.innerHTML='<div style="text-align:center;padding:30px;color:#c00;">Error al generar pre-planilla</div>';
+    console.error(err);
+  });
+}
+
+function plAprobarPlanilla(){
+  if(!confirm('¿Aprobar esta planilla para pago? Esta acción no se puede deshacer.')) return;
+  var periodo=document.getElementById('plCortePeriodo').value;
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'APROBAR_PLANILLA',payload:{periodo:periodo,aprobado_por:session.nombre}})})
+  .then(function(r){return r.json();})
+  .then(function(){alert('✅ Planilla aprobada. Se generarán los comprobantes de pago.');})
+  .catch(function(err){alert('Error al aprobar planilla.');console.error(err);});
+}
+
+function plExportarPrePlanilla(){
+  if(!plPrePlanillaData||plPrePlanillaData.length===0){alert('No hay datos para exportar.');return;}
+  // Generar CSV simple
+  var csv='Colaborador,Fecha,Entrada,Salida,H.Ordinarias,H.Extra Diurnas,H.Extra Nocturnas,Viático,Tipo Día,OT Asociada\n';
+  plPrePlanillaData.forEach(function(r){
+    csv+=[r.Colaborador||'',r.Fecha||'',r.HoraEntrada||'',r.HoraSalida||'',r.HorasOrdinarias||0,r.HorasExtraDiurnas||0,r.HorasExtraNocturnas||0,r.Viatico?'Sí':'No',r.TipoDia||'',r.OT_Asociada||''].join(',')+'\n';
+  });
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  var link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download='pre-planilla_'+document.getElementById('plCortePeriodo').value+'.csv';
+  link.click();
+}
+
+/* --- ASOCIAR OTs --- */
+function plCargarAsociaciones(){
+  var periodo=document.getElementById('plAsociarPeriodo').value;
+  if(!periodo) return;
+  var contenedor=document.getElementById('plAsociarLista');
+  contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#999;">Cargando registros del período...</div>';
+
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_HORAS_PERIODO',payload:{periodo:periodo}})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var registros=Array.isArray(data)?data:(data.value||data.results||[]);
+    contenedor.innerHTML='';
+
+    if(registros.length===0){
+      contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#999;">Sin registros para este período</div>';
+      return;
+    }
+
+    var sinOT=registros.filter(function(r){return !r.OT_Asociada;});
+    var conOT=registros.filter(function(r){return r.OT_Asociada;});
+
+    document.getElementById('plAsociarResumen').textContent=conOT.length+'/'+registros.length+' asociados — '+sinOT.length+' pendientes';
+
+    sinOT.forEach(function(r){
+      var div=document.createElement('div');
+      div.style.cssText='padding:10px;background:#fff;border:1px solid #ffc107;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
+      div.innerHTML='<div style="flex:1;min-width:200px;"><strong>'+(r.Colaborador||'')+'</strong><br><span style="font-size:11px;color:#666;">'+(r.Fecha?new Date(r.Fecha).toLocaleDateString('es-PA'):'')+' | '+
+        (r.HoraEntrada||'')+' - '+(r.HoraSalida||'')+' | Ext: '+((parseFloat(r.HorasExtraDiurnas)||0)+(parseFloat(r.HorasExtraNocturnas)||0)).toFixed(1)+'h</span></div>'+
+        '<div><input type="text" placeholder="# OT o justificación" id="plAsocOT_'+r.id+'" style="padding:6px;border:1px solid #ccc;border-radius:4px;font-size:12px;width:150px;"></div>'+
+        '<button onclick="plAsociarOT(\''+r.id+'\')" style="background:#E8A87C;color:#fff;border:none;border-radius:4px;padding:6px 10px;font-size:11px;cursor:pointer;">Asociar</button>';
+      contenedor.appendChild(div);
+    });
+  }).catch(function(err){
+    contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#c00;">Error al cargar registros</div>';
+    console.error(err);
+  });
+}
+
+function plAsociarOT(registroId){
+  var otVal=document.getElementById('plAsocOT_'+registroId).value.trim();
+  if(!otVal){alert('Ingresa un # de OT o justificación.');return;}
+
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ASOCIAR_OT_HORA',payload:{registroId:registroId,OT_Asociada:otVal,Justificacion_ST:otVal,asociado_por:session.nombre}})})
+  .then(function(r){return r.json();})
+  .then(function(){
+    plCargarAsociaciones();
+  }).catch(function(err){alert('Error al asociar.');console.error(err);});
+}
+
+/* === FIN MÓDULO PLANILLA === */
 </script>
 
 </body>
