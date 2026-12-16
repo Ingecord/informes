@@ -9427,8 +9427,12 @@ function plCargarPersonal(){
     fetch(WEBHOOK_ADMIN_CLIENTES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_PERSONAL'})})
     .then(function(r){return r.json();})
     .then(function(data){
-      plPersonalCache=Array.isArray(data)?data:(data.value||data.results||[]);
-      plPersonalCache=plPersonalCache.filter(function(p){return p.Activo!==false;});
+      var arr2=Array.isArray(data)?data:(data.value||data.results||[]);
+      plPersonalCache=arr2.map(function(item){
+        var f=item.fields||item;
+        f.id=f.id||item.id||item.ID||'';
+        return f;
+      }).filter(function(p){return p.Activo!==false&&p.Activo!=='false';});
       plRenderDropdownsPersonal();
       plCargarHorasDia();
     }).catch(function(err){
@@ -9443,8 +9447,12 @@ function plCargarPersonal(){
   fetch(WEBHOOK_PLANILLA,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_PERSONAL'})})
   .then(function(r){return r.json();})
   .then(function(data){
-    plPersonalCache=Array.isArray(data)?data:(data.value||data.results||[]);
-    plPersonalCache=plPersonalCache.filter(function(p){return p.Activo!==false;});
+    var arr=Array.isArray(data)?data:(data.value||data.results||[]);
+    plPersonalCache=arr.map(function(item){
+      var f=item.fields||item;
+      f.id=f.id||item.id||item.ID||'';
+      return f;
+    }).filter(function(p){return p.Activo!==false&&p.Activo!=='false';});
     plRenderDropdownsPersonal();
     plCargarHorasDia();
   }).catch(function(err){
@@ -9711,7 +9719,8 @@ function plCargarHistorialSalarios(){
   fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   .then(function(r){return r.json();})
   .then(function(data){
-    plSalariosCache=Array.isArray(data)?data:(data.value||data.results||[]);
+    var arrS=Array.isArray(data)?data:(data.value||data.results||[]);
+    plSalariosCache=arrS.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
     tbody.innerHTML='';
     if(plSalariosCache.length===0){
       tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px;color:#999;">Sin registros de historial salarial</td></tr>';
@@ -9778,7 +9787,8 @@ function plCargarConfig(){
   fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_CONFIG_PLANILLA'})})
   .then(function(r){return r.json();})
   .then(function(data){
-    plConfigCache=Array.isArray(data)?data:(data.value||data.results||[]);
+    var arrC=Array.isArray(data)?data:(data.value||data.results||[]);
+    plConfigCache=arrC.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
     lista.innerHTML='';
     if(plConfigCache.length===0){
       // Mostrar configuración por defecto (local)
@@ -9838,7 +9848,8 @@ function plGenerarPrePlanilla(){
   fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_PREPLANILLA',payload:{periodo:periodo}})})
   .then(function(r){return r.json();})
   .then(function(data){
-    var registros=Array.isArray(data)?data:(data.value||data.results||[]);
+    var arrPP=Array.isArray(data)?data:(data.value||data.results||[]);
+    var registros=arrPP.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
     plPrePlanillaData=registros;
 
     if(registros.length===0){
@@ -9958,7 +9969,8 @@ function plCargarAsociaciones(){
   fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_HORAS_PERIODO',payload:{periodo:periodo}})})
   .then(function(r){return r.json();})
   .then(function(data){
-    var registros=Array.isArray(data)?data:(data.value||data.results||[]);
+    var arrHP=Array.isArray(data)?data:(data.value||data.results||[]);
+    var registros=arrHP.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
     contenedor.innerHTML='';
 
     if(registros.length===0){
