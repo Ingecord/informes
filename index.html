@@ -889,7 +889,7 @@ textarea{min-height:90px;resize:vertical}
             <th style="padding:8px 6px;text-align:center;width:60px;">Ord.</th>
             <th style="padding:8px 6px;text-align:center;width:60px;">Ext.D</th>
             <th style="padding:8px 6px;text-align:center;width:60px;">Ext.N</th>
-            <th style="padding:8px 6px;text-align:center;width:50px;">Viát.</th>
+            <th style="padding:8px 6px;text-align:center;width:70px;">Viát.</th>
             <th style="padding:8px 6px;text-align:center;width:70px;">Acciones</th>
           </tr>
         </thead>
@@ -9413,7 +9413,7 @@ function plCambiarTab(tab,el){
     if(sec) sec.style.display=(s===tab)?'block':'none';
   });
 
-  if(tab==='feriados') plCargarFeriados();
+  if(tab==='feriados') plCargarFeriadosExtraordinarios();
   if(tab==='salarios') plCargarHistorialSalarios();
   if(tab==='config') plCargarConfig();
 }
@@ -9673,6 +9673,20 @@ function plDetectarPeriodo(fecha){
 }
 
 /* --- FERIADOS --- */
+function plCargarFeriadosExtraordinarios(){
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_FERIADOS'})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var arr=Array.isArray(data)?data:(data.value||data.results||[]);
+    plFeriadosCache=arr.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
+    plCargarFeriados();
+  }).catch(function(err){
+    console.warn('Error cargando feriados extraordinarios:',err);
+    plCargarFeriados();
+  });
+}
+
 function plCargarFeriados(){
   var anio=parseInt(document.getElementById('plFeriadoAnio').value);
   if(!anio) return;
