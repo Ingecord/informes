@@ -884,6 +884,7 @@ textarea{min-height:90px;resize:vertical}
         <thead>
           <tr style="background:var(--primary,#1a1a2e);color:#fff;">
             <th style="padding:8px 6px;text-align:left;">Colaborador</th>
+            <th style="padding:8px 6px;text-align:center;width:120px;">Asistencia</th>
             <th style="padding:8px 6px;text-align:center;width:90px;">Entrada</th>
             <th style="padding:8px 6px;text-align:center;width:90px;">Salida</th>
             <th style="padding:8px 6px;text-align:center;width:60px;">Ord.</th>
@@ -9230,7 +9231,7 @@ function plFeriadosMoviles(anio){
 
 /* --- Verificar si una fecha es feriado --- */
 function plEsFeriado(fecha){
-  var d=new Date(fecha);
+  var d=plParseFecha(fecha);
   var anio=d.getFullYear(),mes=d.getMonth()+1,dia=d.getDate();
   // Fijos
   for(var i=0;i<PL_FERIADOS_FIJOS.length;i++){
@@ -9246,18 +9247,25 @@ function plEsFeriado(fecha){
   for(var k=0;k<plFeriadosCache.length;k++){
     var fe=plFeriadosCache[k];
     if((fe.TipoFeriado||fe.Tipo)==='Extraordinario'&&fe.Fecha&&fe.Activo!==false&&fe.Activo!=='false'){
-      var fd=new Date(fe.Fecha);
+      var fd=plParseFecha(fe.Fecha.split('T')[0]);
       if(fd.getFullYear()===anio&&fd.getMonth()+1===mes&&fd.getDate()===dia) return fe.Title||'Feriado extraordinario';
     }
   }
   return false;
 }
 
+/* --- Parsear fecha YYYY-MM-DD sin desfase de zona horaria --- */
+function plParseFecha(fecha){
+  var p=fecha.split('-');
+  return new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));
+}
+
 /* --- Tipo de día --- */
 function plTipoDia(fecha){
-  var d=new Date(fecha);
+  var d=plParseFecha(fecha);
   if(plEsFeriado(fecha)) return 'Feriado';
   if(d.getDay()===0) return 'Domingo';
+  if(d.getDay()===6) return 'Sabado';
   return 'Ordinario';
 }
 
@@ -9270,14 +9278,17 @@ function plCalcularHoras(entrada,salida,tipoDia){
   if(hs<=he) return {ordinarias:0,extraDiurnas:0,extraNocturnas:0,excedeLimit:false,viatico:false};
 
   var totalMin=hs-he;
-  var totalHoras=totalMin/60;
 
-  // Jornada ordinaria: L-V 8h, Sáb 5h
+  // Jornada ordinaria: L-V 8h (9h bruto menos 1h almuerzo), Sáb 5h (sin almuerzo)
   var jornadaOrd=8; // default L-V
-  var d=new Date();
-  // Para sábados, la jornada ordinaria es 5h (7am-12pm)
-  // Usaremos el tipoDia pasado y la fecha real del registro
-  // Simplificación: si totalHoras<=jornadaOrd → todo ordinario
+  // Descontar almuerzo: L-V si trabajó más de 5 horas se resta 1h de almuerzo
+  var almuerzoMin=0;
+  if(tipoDia==='Ordinario' || tipoDia==='Domingo'){
+    // Sábado se maneja aparte en plRecalcFila; aquí es L-V o Domingo
+    if(totalMin>300) almuerzoMin=60; // más de 5h → 1h almuerzo
+  }
+  var totalHoras=(totalMin-almuerzoMin)/60;
+  if(totalHoras<0) totalHoras=0;
 
   var ordinarias=Math.min(totalHoras,jornadaOrd);
   var extras=Math.max(0,totalHoras-jornadaOrd);
@@ -9533,17 +9544,25 @@ function plCargarHorasDia(){
   tbody.innerHTML='';
 
   if(plPersonalCache.length===0){
-    tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px;color:#999;">Sin datos de personal. Verifica que el webhook esté configurado.</td></tr>';
+    tbody.innerHTML='<tr><td colspan="9" style="text-align:center;padding:20px;color:#999;">Sin datos de personal. Verifica que el webhook esté configurado.</td></tr>';
     return;
   }
 
   plPersonalCache.forEach(function(p,idx){
     var nombre=p.Title||p.Nombre||'Sin nombre';
     var rol=p.Rol||'';
+    var esSabado=plParseFecha(fecha).getDay()===6;
     var tr=document.createElement('tr');
     tr.innerHTML='<td style="font-weight:600;">'+nombre+'<br><span style="font-size:10px;color:#999;">'+rol+'</span></td>'+
+      '<td style="text-align:center;"><select id="plAsist_'+idx+'" onchange="plCambiarAsistencia('+idx+')" style="font-size:11px;padding:3px 4px;border:1px solid #ccc;border-radius:4px;width:110px;">'+
+        '<option value="Presente">✅ Presente</option>'+
+        '<option value="Tardanza_J">🕐 Tardanza Just.</option>'+
+        '<option value="Tardanza_I">🕐 Tardanza Inj.</option>'+
+        '<option value="Ausencia_J">❌ Ausencia Just.</option>'+
+        '<option value="Ausencia_I">❌ Ausencia Inj.</option>'+
+      '</select></td>'+
       '<td style="text-align:center;"><input type="time" id="plHE_'+idx+'" value="07:00" onchange="plRecalcFila('+idx+')"></td>'+
-      '<td style="text-align:center;"><input type="time" id="plHS_'+idx+'" value="'+(new Date(fecha).getDay()===6?'12:00':'16:00')+'" onchange="plRecalcFila('+idx+')"></td>'+
+      '<td style="text-align:center;"><input type="time" id="plHS_'+idx+'" value="'+(esSabado?'12:00':'16:00')+'" onchange="plRecalcFila('+idx+')"></td>'+
       '<td style="text-align:center;" id="plOrd_'+idx+'">—</td>'+
       '<td style="text-align:center;" id="plExD_'+idx+'">—</td>'+
       '<td style="text-align:center;" id="plExN_'+idx+'">—</td>'+
@@ -9554,25 +9573,65 @@ function plCargarHorasDia(){
   });
 }
 
+/* --- Cambiar asistencia (habilitar/deshabilitar campos) --- */
+function plCambiarAsistencia(idx){
+  var asist=document.getElementById('plAsist_'+idx).value;
+  var entradaEl=document.getElementById('plHE_'+idx);
+  var salidaEl=document.getElementById('plHS_'+idx);
+  var esAusencia=asist.indexOf('Ausencia')===0;
+
+  entradaEl.disabled=esAusencia;
+  salidaEl.disabled=esAusencia;
+
+  if(esAusencia){
+    entradaEl.value='';
+    salidaEl.value='';
+  } else if(!entradaEl.value){
+    var fecha=document.getElementById('plHorasFecha').value;
+    var esSabado=plParseFecha(fecha).getDay()===6;
+    entradaEl.value='07:00';
+    salidaEl.value=esSabado?'12:00':'16:00';
+  }
+  // Colorear la fila según asistencia
+  var tr=entradaEl.closest('tr');
+  tr.style.background=esAusencia?'#fff5f5':(asist.indexOf('Tardanza')===0?'#fffbeb':'');
+  tr.style.opacity=esAusencia?'0.7':'1';
+
+  plRecalcFila(idx);
+}
+
 /* --- Recalcular fila individual --- */
 function plRecalcFila(idx){
   var fecha=document.getElementById('plHorasFecha').value;
+  var asistEl=document.getElementById('plAsist_'+idx);
+  var asist=asistEl?asistEl.value:'Presente';
+  var esAusencia=asist.indexOf('Ausencia')===0;
+
+  // Si es ausencia, todo en 0
+  if(esAusencia){
+    document.getElementById('plOrd_'+idx).textContent='0.0';
+    document.getElementById('plExD_'+idx).textContent='—';
+    document.getElementById('plExN_'+idx).textContent='—';
+    var vc=document.getElementById('plViat_'+idx);
+    vc.innerHTML='<span style="font-size:10px;color:#c00;">'+
+      (asist==='Ausencia_J'?'Ausencia Just.':'Ausencia Inj.')+'</span>';
+    return;
+  }
+
   var entrada=document.getElementById('plHE_'+idx).value;
   var salida=document.getElementById('plHS_'+idx).value;
   var tipo=plTipoDia(fecha);
 
-  // Ajustar jornada para sábados
-  var d=new Date(fecha);
+  var d=plParseFecha(fecha);
   var calc=plCalcularHoras(entrada,salida,tipo);
 
-  // Si es sábado, jornada ordinaria = 5h
+  // Si es sábado, jornada ordinaria = 5h (sin almuerzo)
   if(d.getDay()===6){
     var he=parseInt(entrada.split(':')[0])*60+parseInt(entrada.split(':')[1]);
     var hs=parseInt(salida.split(':')[0])*60+parseInt(salida.split(':')[1]);
     var totalH=(hs-he)/60;
     calc.ordinarias=Math.min(totalH,5);
     var extras=Math.max(0,totalH-5);
-    // Recalcular extras con jornada de 5h
     var limNoc=18*60;
     var inicioExtra=he+5*60;
     calc.extraDiurnas=0;calc.extraNocturnas=0;
@@ -9602,6 +9661,11 @@ function plRecalcFila(idx){
   if(calc.excedeLimit){
     viatCell.innerHTML+=' <span class="pl-excede-badge">&#9888; Excede 3h</span>';
   }
+  // Mostrar tardanza si aplica
+  if(asist.indexOf('Tardanza')===0){
+    var etiq=asist==='Tardanza_J'?'Tard. Just.':'Tard. Inj.';
+    viatCell.innerHTML+=' <span style="font-size:10px;color:#b45309;background:#fef3c7;padding:1px 5px;border-radius:3px;">'+etiq+'</span>';
+  }
 }
 
 /* --- Guardar todas las horas del día --- */
@@ -9612,12 +9676,16 @@ function plGuardarTodasHoras(){
   var registros=[];
 
   plPersonalCache.forEach(function(p,idx){
+    var asistEl=document.getElementById('plAsist_'+idx);
+    var asist=asistEl?asistEl.value:'Presente';
+    var esAusencia=asist.indexOf('Ausencia')===0;
     var entrada=document.getElementById('plHE_'+idx).value;
     var salida=document.getElementById('plHS_'+idx).value;
-    if(!entrada||!salida) return;
-    var calc=plCalcularHoras(entrada,salida,tipo);
-    var d=new Date(fecha);
-    if(d.getDay()===6){
+    // Si es ausencia, guardar con horas en 0; si presente/tardanza, requiere entrada/salida
+    if(!esAusencia && (!entrada||!salida)) return;
+    var calc=esAusencia?{ordinarias:0,extraDiurnas:0,extraNocturnas:0,excedeLimit:false,viatico:false}:plCalcularHoras(entrada,salida,tipo);
+    var d=plParseFecha(fecha);
+    if(!esAusencia && d.getDay()===6){
       var he=parseInt(entrada.split(':')[0])*60+parseInt(entrada.split(':')[1]);
       var hs=parseInt(salida.split(':')[0])*60+parseInt(salida.split(':')[1]);
       var totalH=(hs-he)/60;
@@ -9636,8 +9704,9 @@ function plGuardarTodasHoras(){
       ColaboradorId:p.id||p.ID,
       Colaborador:p.Title||p.Nombre,
       Fecha:fecha,
-      HoraEntrada:entrada,
-      HoraSalida:salida,
+      HoraEntrada:esAusencia?'':entrada,
+      HoraSalida:esAusencia?'':salida,
+      Asistencia:asist,
       HorasOrdinarias:calc.ordinarias,
       HorasExtraDiurnas:calc.extraDiurnas,
       HorasExtraNocturnas:calc.extraNocturnas,
@@ -9667,7 +9736,7 @@ function plGuardarTodasHoras(){
 
 /* --- Detectar período quincenal --- */
 function plDetectarPeriodo(fecha){
-  var d=new Date(fecha);
+  var d=plParseFecha(fecha);
   var anio=d.getFullYear(),mes=d.getMonth()+1,dia=d.getDate();
   return anio+'-'+mes+'-'+(dia<=15?'Q1':'Q2');
 }
@@ -9729,7 +9798,7 @@ function plGuardarFeriado(){
   var decreto=document.getElementById('plFerDecreto').value.trim();
   if(!nombre||!fecha){alert('Nombre y fecha son requeridos.');return;}
 
-  var anio=new Date(fecha).getFullYear();
+  var anio=plParseFecha(fecha).getFullYear();
   var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
 
   fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'CREAR_FERIADO',payload:{Title:nombre,Fecha:fecha,TipoFeriado:'Extraordinario',Anio:anio,Activo:true,Decreto:decreto}})})
