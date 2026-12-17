@@ -10102,7 +10102,7 @@ function plCargarAsociaciones(){
     sinOT.forEach(function(r){
       var div=document.createElement('div');
       div.style.cssText='padding:10px;background:#fff;border:1px solid #ffc107;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
-      div.innerHTML='<div style="flex:1;min-width:200px;"><strong>'+(r.Colaborador||'')+'</strong><br><span style="font-size:11px;color:#666;">'+(r.Fecha?new Date(r.Fecha).toLocaleDateString('es-PA'):'')+' | '+
+      div.innerHTML='<div style="flex:1;min-width:200px;"><strong>'+(r.Colaborador||'')+'</strong><br><span style="font-size:11px;color:#666;">'+(r.Fecha?plParseFecha(r.Fecha.split('T')[0]).toLocaleDateString('es-PA'):'')+' | '+
         (r.HoraEntrada||'')+' - '+(r.HoraSalida||'')+' | Ext: '+((parseFloat(r.HorasExtraDiurnas)||0)+(parseFloat(r.HorasExtraNocturnas)||0)).toFixed(1)+'h</span></div>'+
         '<div><input type="text" placeholder="# OT o justificación" id="plAsocOT_'+r.id+'" style="padding:6px;border:1px solid #ccc;border-radius:4px;font-size:12px;width:150px;"></div>'+
         '<button onclick="plAsociarOT(\''+r.id+'\')" style="background:#E8A87C;color:#fff;border:none;border-radius:4px;padding:6px 10px;font-size:11px;cursor:pointer;">Asociar</button>';
