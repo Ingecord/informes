@@ -9478,21 +9478,62 @@ function plCambiarTab(tab,el){
   if(tab==='config') plCargarConfig();
 }
 
-/* --- Poblar períodos quincenales --- */
+/* --- Poblar períodos quincenales desde registros reales --- */
 function plPoblarPeriodos(){
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_PERIODOS_EXISTENTES'})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var arr=Array.isArray(data)?data:(data.value||data.results||[]);
+    // Extraer períodos únicos de los registros
+    var periodosSet={};
+    arr.forEach(function(item){
+      var f=item.fields||item;
+      var p=f.Periodo||'';
+      if(p) periodosSet[p]=true;
+    });
+    var periodosArr=Object.keys(periodosSet).sort().reverse();
+    var selAsociar=document.getElementById('plAsociarPeriodo');
+    var selCorte=document.getElementById('plCortePeriodo');
+    while(selAsociar.options.length>1) selAsociar.remove(1);
+    while(selCorte.options.length>1) selCorte.remove(1);
+    periodosArr.forEach(function(p){
+      var label=plFormatearPeriodo(p);
+      var o1=document.createElement('option');o1.value=p;o1.textContent=label;
+      var o2=o1.cloneNode(true);
+      selAsociar.appendChild(o1);
+      selCorte.appendChild(o2);
+    });
+  }).catch(function(err){
+    console.warn('Error cargando períodos, usando fallback:',err);
+    plPoblarPeriodosFallback();
+  });
+}
+
+function plFormatearPeriodo(p){
+  var partes=p.split('-');
+  if(partes.length<3) return p;
+  var anio=partes[0],mes=parseInt(partes[1])-1,q=partes[2];
+  var mesNombre=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][mes]||'';
+  if(q==='Q1') return '1-15 '+mesNombre+' '+anio;
+  var ultimoDia=new Date(parseInt(anio),mes+1,0).getDate();
+  return '16-'+ultimoDia+' '+mesNombre+' '+anio;
+}
+
+function plPoblarPeriodosFallback(){
   var hoy=new Date();
   var periodos=[];
-  for(var m=-2;m<=1;m++){
+  for(var m=-1;m<=0;m++){
     var d=new Date(hoy.getFullYear(),hoy.getMonth()+m,1);
     var anio=d.getFullYear(),mes=d.getMonth();
-    var mesNombre=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][mes];
-    periodos.push({value:anio+'-'+(mes+1)+'-Q1',label:'1-15 '+mesNombre+' '+anio});
-    periodos.push({value:anio+'-'+(mes+1)+'-Q2',label:'16-'+new Date(anio,mes+1,0).getDate()+' '+mesNombre+' '+anio});
+    periodos.push(anio+'-'+(mes+1)+'-Q2');
+    periodos.push(anio+'-'+(mes+1)+'-Q1');
   }
   var selAsociar=document.getElementById('plAsociarPeriodo');
   var selCorte=document.getElementById('plCortePeriodo');
   periodos.forEach(function(p){
-    var o1=document.createElement('option');o1.value=p.value;o1.textContent=p.label;
+    var label=plFormatearPeriodo(p);
+    var o1=document.createElement('option');o1.value=p;o1.textContent=label;
     var o2=o1.cloneNode(true);
     selAsociar.appendChild(o1);
     selCorte.appendChild(o2);
@@ -10149,13 +10190,47 @@ function plCargarAsociaciones(){
   });
 }
 
+function plResolverNombreColab(reg){
+  // Si Colaborador viene como texto, usarlo. Si viene vacío, buscar por ColaboradorId en cache.
+  if(reg.Colaborador&&typeof reg.Colaborador==='string'&&reg.Colaborador.length>1) return reg.Colaborador;
+  var cid=reg.ColaboradorId||reg.ColaboradorLookupId||'';
+  if(cid&&plPersonalCache.length>0){
+    for(var i=0;i<plPersonalCache.length;i++){
+      if(String(plPersonalCache[i].id)===String(cid)) return plPersonalCache[i].Title||plPersonalCache[i].Nombre||'ID:'+cid;
+    }
+  }
+  return reg.Colaborador||'Sin nombre';
+}
+
+function plEsTecnico(reg){
+  // Verificar si el colaborador tiene Rol=Técnico o Supervisor
+  var cid=reg.ColaboradorId||reg.ColaboradorLookupId||'';
+  if(cid&&plPersonalCache.length>0){
+    for(var i=0;i<plPersonalCache.length;i++){
+      if(String(plPersonalCache[i].id)===String(cid)){
+        var rol=(plPersonalCache[i].Rol||'').toLowerCase();
+        return rol==='técnico'||rol==='tecnico'||rol==='supervisor';
+      }
+    }
+  }
+  return true;
+}
+
 function plRenderAsociaciones(){
   var contenedor=document.getElementById('plAsociarLista');
   contenedor.innerHTML='';
-  var registros=plAsocData.registros;
+  var registrosRaw=plAsocData.registros;
   var asociaciones=plAsocData.asociaciones;
+
+  // Resolver nombres y filtrar solo técnicos
+  var registros=[];
+  registrosRaw.forEach(function(r){
+    r._nombreResuelto=plResolverNombreColab(r);
+    if(plEsTecnico(r)) registros.push(r);
+  });
+
   if(registros.length===0){
-    contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#999;">Sin registros para este período</div>';
+    contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#999;">Sin registros de técnicos para este período</div>';
     document.getElementById('plAsociarResumen').textContent='';
     return;
   }
@@ -10197,7 +10272,7 @@ function plRenderAsociaciones(){
 
     var statusDot=misAsoc.length>0?'<span style="color:#28a745;font-size:18px;line-height:1;">●</span>':'<span style="color:#ffc107;font-size:18px;line-height:1;">●</span>';
     header.innerHTML=statusDot+
-      '<div style="flex:1;min-width:180px;"><strong>'+(r.Colaborador||'')+'</strong>'+
+      '<div style="flex:1;min-width:180px;"><strong>'+(r._nombreResuelto||r.Colaborador||'')+'</strong>'+
       '<br><span style="font-size:11px;color:#666;">'+fechaStr+' | '+(r.HoraEntrada||'')+' - '+(r.HoraSalida||'')+' | Ext: '+totalExt+'h</span></div>'+
       '<span style="font-size:12px;color:#666;font-weight:600;">'+misAsoc.length+' OT'+(misAsoc.length!==1?'s':'')+'</span>'+
       '<span style="font-size:11px;color:#999;">▼</span>';
@@ -10240,9 +10315,9 @@ function plRenderAsociaciones(){
 function plAbrirModalAsociar(reg){
   document.getElementById('plAsocRegId').value=reg.id;
   document.getElementById('plAsocRegFecha').value=reg.Fecha?reg.Fecha.split('T')[0]:'';
-  document.getElementById('plAsocRegColaborador').value=reg.Colaborador||'';
+  document.getElementById('plAsocRegColaborador').value=reg._nombreResuelto||reg.Colaborador||'';
   document.getElementById('plAsocRegPeriodo').value=reg.Periodo||document.getElementById('plAsociarPeriodo').value;
-  document.getElementById('plAsocNombre').textContent=reg.Colaborador||'';
+  document.getElementById('plAsocNombre').textContent=reg._nombreResuelto||reg.Colaborador||'';
   var fechaStr=reg.Fecha?plParseFecha(reg.Fecha.split('T')[0]).toLocaleDateString('es-PA'):'';
   document.getElementById('plAsocFechaLabel').textContent=fechaStr;
   document.getElementById('plAsocJornada').textContent=(reg.HoraEntrada||'?')+' — '+(reg.HoraSalida||'?');
