@@ -913,7 +913,56 @@ textarea{min-height:90px;resize:vertical}
       <span id="plAsociarResumen" style="font-size:12px;color:#666;"></span>
     </div>
 
-    <div id="plAsociarLista" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <div id="plAsociarLista" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+    <!-- Modal Agregar Asociación -->
+    <div id="plModalAsociar" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;justify-content:center;align-items:center;">
+      <div style="background:#fff;border-radius:12px;padding:24px;width:420px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,0.2);">
+        <h3 style="margin:0 0 16px;font-size:15px;">Asociar OT a registro</h3>
+        <input type="hidden" id="plAsocRegId">
+        <input type="hidden" id="plAsocRegFecha">
+        <input type="hidden" id="plAsocRegColaborador">
+        <input type="hidden" id="plAsocRegPeriodo">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label style="font-size:12px;font-weight:600;">Colaborador</label>
+            <div id="plAsocNombre" style="font-size:13px;color:#333;padding:4px 0;"></div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <div style="flex:1;">
+              <label style="font-size:12px;font-weight:600;">Fecha</label>
+              <div id="plAsocFechaLabel" style="font-size:13px;color:#333;padding:4px 0;"></div>
+            </div>
+            <div style="flex:1;">
+              <label style="font-size:12px;font-weight:600;">Jornada registrada</label>
+              <div id="plAsocJornada" style="font-size:13px;color:#333;padding:4px 0;"></div>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;"># OT <span style="color:#c00;">*</span></label>
+            <input type="text" id="plAsocOTNum" placeholder="Ej: PM-2612-0060" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;">
+          </div>
+          <div style="display:flex;gap:10px;">
+            <div style="flex:1;">
+              <label style="font-size:12px;font-weight:600;">Hora desde <span style="color:#c00;">*</span></label>
+              <input type="time" id="plAsocHDesde" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;">
+            </div>
+            <div style="flex:1;">
+              <label style="font-size:12px;font-weight:600;">Hora hasta <span style="color:#c00;">*</span></label>
+              <input type="time" id="plAsocHHasta" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;">
+            </div>
+          </div>
+          <div id="plAsocJustDiv" style="display:none;">
+            <label style="font-size:12px;font-weight:600;color:#c00;">Justificación (fuera de horario) <span>*</span></label>
+            <textarea id="plAsocJustif" rows="2" placeholder="Explica por qué se trabajó fuera del horario regular" style="width:100%;padding:8px;border:1px solid #e74c3c;border-radius:6px;font-size:13px;box-sizing:border-box;"></textarea>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+            <button onclick="document.getElementById('plModalAsociar').style.display='none'" style="padding:8px 16px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;font-size:13px;">Cancelar</button>
+            <button onclick="plGuardarAsociacion()" style="padding:8px 16px;border:none;border-radius:6px;background:#E8A87C;color:#fff;cursor:pointer;font-size:13px;font-weight:600;">Guardar</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- TAB: Pre-Planilla -->
@@ -10074,57 +10123,215 @@ function plExportarPrePlanilla(){
 }
 
 /* --- ASOCIAR OTs --- */
+var plAsocData={registros:[],asociaciones:[]};
+
 function plCargarAsociaciones(){
   var periodo=document.getElementById('plAsociarPeriodo').value;
   if(!periodo) return;
   var contenedor=document.getElementById('plAsociarLista');
   contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#999;">Cargando registros del período...</div>';
-
   var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
 
-  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_HORAS_PERIODO',payload:{periodo:periodo}})})
-  .then(function(r){return r.json();})
-  .then(function(data){
-    var arrHP=Array.isArray(data)?data:(data.value||data.results||[]);
-    var registros=arrHP.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
-    contenedor.innerHTML='';
-
-    if(registros.length===0){
-      contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#999;">Sin registros para este período</div>';
-      return;
-    }
-
-    var sinOT=registros.filter(function(r){return !r.OT_Asociada;});
-    var conOT=registros.filter(function(r){return r.OT_Asociada;});
-
-    document.getElementById('plAsociarResumen').textContent=conOT.length+'/'+registros.length+' asociados — '+sinOT.length+' pendientes';
-
-    sinOT.forEach(function(r){
-      var div=document.createElement('div');
-      div.style.cssText='padding:10px;background:#fff;border:1px solid #ffc107;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
-      div.innerHTML='<div style="flex:1;min-width:200px;"><strong>'+(r.Colaborador||'')+'</strong><br><span style="font-size:11px;color:#666;">'+(r.Fecha?plParseFecha(r.Fecha.split('T')[0]).toLocaleDateString('es-PA'):'')+' | '+
-        (r.HoraEntrada||'')+' - '+(r.HoraSalida||'')+' | Ext: '+((parseFloat(r.HorasExtraDiurnas)||0)+(parseFloat(r.HorasExtraNocturnas)||0)).toFixed(1)+'h</span></div>'+
-        '<div><input type="text" placeholder="# OT o justificación" id="plAsocOT_'+r.id+'" style="padding:6px;border:1px solid #ccc;border-radius:4px;font-size:12px;width:150px;"></div>'+
-        '<button onclick="plAsociarOT(\''+r.id+'\')" style="background:#E8A87C;color:#fff;border:none;border-radius:4px;padding:6px 10px;font-size:11px;cursor:pointer;">Asociar</button>';
-      contenedor.appendChild(div);
-    });
+  // Fetch horas y asociaciones en paralelo
+  Promise.all([
+    fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_HORAS_PERIODO',payload:{periodo:periodo}})}).then(function(r){return r.json();}),
+    fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_ASOCIACIONES',payload:{periodo:periodo}})}).then(function(r){return r.json();}).catch(function(){return [];})
+  ]).then(function(results){
+    var dataH=results[0]; var dataA=results[1];
+    var arrHP=Array.isArray(dataH)?dataH:(dataH.value||dataH.results||[]);
+    plAsocData.registros=arrHP.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
+    var arrA=Array.isArray(dataA)?dataA:(dataA.value||dataA.results||[]);
+    plAsocData.asociaciones=arrA.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;}).filter(function(a){return a.Activo!==false&&a.Activo!=='false';});
+    plRenderAsociaciones();
   }).catch(function(err){
     contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#c00;">Error al cargar registros</div>';
     console.error(err);
   });
 }
 
-function plAsociarOT(registroId){
-  var otVal=document.getElementById('plAsocOT_'+registroId).value.trim();
-  if(!otVal){alert('Ingresa un # de OT o justificación.');return;}
+function plRenderAsociaciones(){
+  var contenedor=document.getElementById('plAsociarLista');
+  contenedor.innerHTML='';
+  var registros=plAsocData.registros;
+  var asociaciones=plAsocData.asociaciones;
+  if(registros.length===0){
+    contenedor.innerHTML='<div style="text-align:center;padding:20px;color:#999;">Sin registros para este período</div>';
+    document.getElementById('plAsociarResumen').textContent='';
+    return;
+  }
+
+  // Agrupar asociaciones por RegistroHoraId
+  var asocMap={};
+  asociaciones.forEach(function(a){
+    var rid=String(a.RegistroHoraId||'');
+    if(!asocMap[rid]) asocMap[rid]=[];
+    asocMap[rid].push(a);
+  });
+
+  // Contar registros con al menos 1 asociación
+  var conAsoc=0; var sinAsoc=0;
+  registros.forEach(function(r){
+    var rid=String(r.id);
+    if(asocMap[rid]&&asocMap[rid].length>0) conAsoc++; else sinAsoc++;
+  });
+  document.getElementById('plAsociarResumen').textContent=conAsoc+'/'+registros.length+' con OT asociada — '+sinAsoc+' pendientes';
+
+  // Render cada registro como tarjeta expandible
+  registros.forEach(function(r){
+    var rid=String(r.id);
+    var misAsoc=asocMap[rid]||[];
+    var fechaStr=r.Fecha?plParseFecha(r.Fecha.split('T')[0]).toLocaleDateString('es-PA'):'';
+    var totalExt=((parseFloat(r.HorasExtraDiurnas)||0)+(parseFloat(r.HorasExtraNocturnas)||0)).toFixed(1);
+    var borderColor=misAsoc.length>0?'#28a745':'#ffc107';
+
+    var card=document.createElement('div');
+    card.style.cssText='background:#fff;border:1px solid '+borderColor+';border-radius:8px;overflow:hidden;';
+
+    // Header
+    var header=document.createElement('div');
+    header.style.cssText='padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer;';
+    header.onclick=(function(cardEl){return function(){
+      var body=cardEl.querySelector('.pl-asoc-body');
+      body.style.display=body.style.display==='none'?'block':'none';
+    };})(card);
+
+    var statusDot=misAsoc.length>0?'<span style="color:#28a745;font-size:18px;line-height:1;">●</span>':'<span style="color:#ffc107;font-size:18px;line-height:1;">●</span>';
+    header.innerHTML=statusDot+
+      '<div style="flex:1;min-width:180px;"><strong>'+(r.Colaborador||'')+'</strong>'+
+      '<br><span style="font-size:11px;color:#666;">'+fechaStr+' | '+(r.HoraEntrada||'')+' - '+(r.HoraSalida||'')+' | Ext: '+totalExt+'h</span></div>'+
+      '<span style="font-size:12px;color:#666;font-weight:600;">'+misAsoc.length+' OT'+(misAsoc.length!==1?'s':'')+'</span>'+
+      '<span style="font-size:11px;color:#999;">▼</span>';
+    card.appendChild(header);
+
+    // Body (colapsado por defecto si tiene asociaciones; expandido si no tiene)
+    var body=document.createElement('div');
+    body.className='pl-asoc-body';
+    body.style.cssText='display:'+(misAsoc.length>0?'none':'block')+';border-top:1px solid #eee;padding:10px 12px;background:#fafafa;';
+
+    // Asociaciones existentes
+    if(misAsoc.length>0){
+      var listaHtml='<div style="margin-bottom:8px;">';
+      misAsoc.forEach(function(a){
+        listaHtml+='<div style="display:flex;gap:8px;align-items:center;padding:5px 8px;background:#fff;border:1px solid #e0e0e0;border-radius:6px;margin-bottom:4px;font-size:12px;">'+
+          '<span style="font-weight:600;color:#333;">OT '+((a.Title||a.OT)||'')+'</span>'+
+          '<span style="color:#666;">'+(a.HoraDesde||'?')+' — '+(a.HoraHasta||'?')+'</span>'+
+          (a.Justificacion?'<span style="color:#e67e22;font-style:italic;" title="'+a.Justificacion+'">📋</span>':'')+
+          '<button onclick="plEliminarAsociacion(\''+a.id+'\',event)" style="margin-left:auto;background:none;border:none;color:#c00;cursor:pointer;font-size:14px;padding:0 4px;" title="Eliminar">×</button>'+
+          '</div>';
+      });
+      listaHtml+='</div>';
+      body.innerHTML=listaHtml;
+    }
+
+    // Botón agregar
+    var btnAgregar=document.createElement('button');
+    btnAgregar.style.cssText='background:#E8A87C;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;font-weight:600;';
+    btnAgregar.textContent='+ Agregar OT';
+    btnAgregar.onclick=(function(reg){return function(e){
+      e.stopPropagation();
+      plAbrirModalAsociar(reg);
+    };})(r);
+    body.appendChild(btnAgregar);
+    card.appendChild(body);
+    contenedor.appendChild(card);
+  });
+}
+
+function plAbrirModalAsociar(reg){
+  document.getElementById('plAsocRegId').value=reg.id;
+  document.getElementById('plAsocRegFecha').value=reg.Fecha?reg.Fecha.split('T')[0]:'';
+  document.getElementById('plAsocRegColaborador').value=reg.Colaborador||'';
+  document.getElementById('plAsocRegPeriodo').value=reg.Periodo||document.getElementById('plAsociarPeriodo').value;
+  document.getElementById('plAsocNombre').textContent=reg.Colaborador||'';
+  var fechaStr=reg.Fecha?plParseFecha(reg.Fecha.split('T')[0]).toLocaleDateString('es-PA'):'';
+  document.getElementById('plAsocFechaLabel').textContent=fechaStr;
+  document.getElementById('plAsocJornada').textContent=(reg.HoraEntrada||'?')+' — '+(reg.HoraSalida||'?');
+  document.getElementById('plAsocOTNum').value='';
+  document.getElementById('plAsocHDesde').value=reg.HoraEntrada||'07:00';
+  document.getElementById('plAsocHHasta').value=reg.HoraSalida||'16:00';
+  document.getElementById('plAsocJustif').value='';
+  document.getElementById('plAsocJustDiv').style.display='none';
+  document.getElementById('plModalAsociar').style.display='flex';
+
+  // Listener para detectar horas fuera de rango
+  document.getElementById('plAsocHDesde').onchange=plVerificarRangoAsoc;
+  document.getElementById('plAsocHHasta').onchange=plVerificarRangoAsoc;
+}
+
+function plVerificarRangoAsoc(){
+  var fecha=document.getElementById('plAsocRegFecha').value;
+  var hDesde=document.getElementById('plAsocHDesde').value;
+  var hHasta=document.getElementById('plAsocHHasta').value;
+  if(!fecha||!hDesde||!hHasta){document.getElementById('plAsocJustDiv').style.display='none';return;}
+
+  var d=plParseFecha(fecha);
+  var dow=d.getDay(); // 0=dom,6=sab
+  var fueraRango=false;
+
+  if(dow===6){ // Sábado: 07:00-12:00
+    if(hDesde<'07:00'||hHasta>'12:00') fueraRango=true;
+  } else if(dow===0){ // Domingo: todo fuera de rango
+    fueraRango=true;
+  } else { // L-V: 07:00-16:00
+    if(hDesde<'07:00'||hHasta>'16:00') fueraRango=true;
+  }
+
+  // También si es feriado
+  if(plEsFeriado(fecha)) fueraRango=true;
+
+  document.getElementById('plAsocJustDiv').style.display=fueraRango?'block':'none';
+}
+
+function plGuardarAsociacion(){
+  var regId=document.getElementById('plAsocRegId').value;
+  var ot=document.getElementById('plAsocOTNum').value.trim();
+  var hDesde=document.getElementById('plAsocHDesde').value;
+  var hHasta=document.getElementById('plAsocHHasta').value;
+  var justif=document.getElementById('plAsocJustif').value.trim();
+  var colaborador=document.getElementById('plAsocRegColaborador').value;
+  var fecha=document.getElementById('plAsocRegFecha').value;
+  var periodo=document.getElementById('plAsocRegPeriodo').value;
+
+  if(!ot){alert('Ingresa el número de OT.');return;}
+  if(!hDesde||!hHasta){alert('Ingresa hora desde y hasta.');return;}
+  if(hDesde>=hHasta){alert('La hora desde debe ser menor que la hora hasta.');return;}
+
+  // Validar justificación si fuera de rango
+  var justDiv=document.getElementById('plAsocJustDiv');
+  if(justDiv.style.display==='block'&&!justif){
+    alert('Debes ingresar una justificación para horas fuera del horario regular.');
+    return;
+  }
 
   var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+  var payload={
+    RegistroHoraId:parseInt(regId),
+    OT:ot,
+    Colaborador:colaborador,
+    Fecha:fecha,
+    HoraDesde:hDesde,
+    HoraHasta:hHasta,
+    Justificacion:justif||'',
+    Periodo:periodo,
+    Asociado_Por:session.nombre
+  };
 
-  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ASOCIAR_OT_HORA',payload:{registroId:registroId,OT_Asociada:otVal,Justificacion_ST:otVal,asociado_por:session.nombre}})})
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'CREAR_ASOCIACION',payload:payload})})
   .then(function(r){return r.json();})
   .then(function(){
+    document.getElementById('plModalAsociar').style.display='none';
     plCargarAsociaciones();
-  }).catch(function(err){alert('Error al asociar.');console.error(err);});
+  }).catch(function(err){alert('Error al guardar asociación.');console.error(err);});
+}
+
+function plEliminarAsociacion(asocId,event){
+  if(event) event.stopPropagation();
+  if(!confirm('¿Eliminar esta asociación de OT?')) return;
+  var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ELIMINAR_ASOCIACION',payload:{id:asocId}})})
+  .then(function(r){return r.json();})
+  .then(function(){plCargarAsociaciones();})
+  .catch(function(err){alert('Error al eliminar.');console.error(err);});
 }
 
 /* === FIN MÓDULO PLANILLA === */
