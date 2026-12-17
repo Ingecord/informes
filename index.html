@@ -939,8 +939,10 @@ textarea{min-height:90px;resize:vertical}
             </div>
           </div>
           <div>
-            <label style="font-size:12px;font-weight:600;"># OT <span style="color:#c00;">*</span></label>
-            <input type="text" id="plAsocOTNum" placeholder="Ej: PM-2612-0060" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;">
+            <label style="font-size:12px;font-weight:600;">OT <span style="color:#c00;">*</span></label>
+            <select id="plAsocOTNum" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;background:#fff;">
+              <option value="">Cargando OTs...</option>
+            </select>
           </div>
           <div style="display:flex;gap:10px;">
             <div style="flex:1;">
@@ -10325,21 +10327,80 @@ function plRenderAsociaciones(){
   });
 }
 
+var plOTsCacheWeek={key:'',data:[]};
+function plCargarOTsSemana(fechaStr){
+  var d=plParseFecha(fechaStr);
+  var dow=d.getDay();
+  var lunes=new Date(d);lunes.setDate(d.getDate()-(dow===0?6:dow-1));
+  var domingo=new Date(lunes);domingo.setDate(lunes.getDate()+6);
+  var fDesde=lunes.getFullYear()+'-'+String(lunes.getMonth()+1).padStart(2,'0')+'-'+String(lunes.getDate()).padStart(2,'0');
+  var fHasta=domingo.getFullYear()+'-'+String(domingo.getMonth()+1).padStart(2,'0')+'-'+String(domingo.getDate()).padStart(2,'0');
+  var cacheKey=fDesde+'_'+fHasta;
+  var sel=document.getElementById('plAsocOTNum');
+  if(plOTsCacheWeek.key===cacheKey&&plOTsCacheWeek.data.length>0){
+    plPoblarSelectOTs(plOTsCacheWeek.data);return;
+  }
+  sel.innerHTML='<option value="">Cargando OTs...</option>';
+  var webhook=WEBHOOK_OT;
+  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_OTS_SEMANA',payload:{fechaDesde:fDesde,fechaHasta:fHasta}})})
+  .then(function(r){return r.ok?r.json():r.text().then(function(t){console.error('GET_OTS_SEMANA resp:',t);return [];});})
+  .then(function(data){
+    var arr=Array.isArray(data)?data:(data.value||data.results||[]);
+    var ots=[];
+    arr.forEach(function(item){
+      var f=item.fields||item;
+      f.id=f.id||item.id||item.ID||'';
+      var estado=(f.Estado||'').toLowerCase();
+      if(estado==='cancelada'||estado==='facturada'||estado==='cerrada') return;
+      ots.push(f);
+    });
+    ots.sort(function(a,b){return (a.Title||'').localeCompare(b.Title||'');});
+    plOTsCacheWeek={key:cacheKey,data:ots};
+    plPoblarSelectOTs(ots);
+  }).catch(function(err){
+    console.error('Error cargando OTs semana:',err);
+    sel.innerHTML='<option value="">Error cargando OTs</option>';
+  });
+}
+function plPoblarSelectOTs(ots){
+  var sel=document.getElementById('plAsocOTNum');
+  sel.innerHTML='<option value="">Seleccione una OT...</option>';
+  ots.forEach(function(ot){
+    var num=ot.Title||ot.OT_Numero||'';
+    var cliente=ot.Cliente||ot.ClienteLookupId||'';
+    var suc=ot.Sucursal||ot.SucursalIDLookupId||'';
+    var tipo=ot.TipoTrabajo||ot.Tipo_Trabajo||'';
+    var label=num;
+    if(cliente||suc||tipo){
+      var parts=[];
+      if(cliente) parts.push(cliente);
+      if(suc) parts.push(suc);
+      if(tipo) parts.push(tipo);
+      label=num+' — '+parts.join(' / ');
+    }
+    var opt=document.createElement('option');
+    opt.value=num;
+    opt.textContent=label;
+    sel.appendChild(opt);
+  });
+}
+
 function plAbrirModalAsociar(reg){
   document.getElementById('plAsocRegId').value=reg.id;
   document.getElementById('plAsocRegFecha').value=reg.Fecha?reg.Fecha.split('T')[0]:'';
   document.getElementById('plAsocRegColaborador').value=reg._nombreResuelto||reg.Colaborador||'';
   document.getElementById('plAsocRegPeriodo').value=reg.Periodo||document.getElementById('plAsociarPeriodo').value;
   document.getElementById('plAsocNombre').textContent=reg._nombreResuelto||reg.Colaborador||'';
-  var fechaStr=reg.Fecha?plParseFecha(reg.Fecha.split('T')[0]).toLocaleDateString('es-PA'):'';
-  document.getElementById('plAsocFechaLabel').textContent=fechaStr;
+  var fechaStr=reg.Fecha?reg.Fecha.split('T')[0]:'';
+  document.getElementById('plAsocFechaLabel').textContent=fechaStr?plParseFecha(fechaStr).toLocaleDateString('es-PA'):'';
   document.getElementById('plAsocJornada').textContent=(reg.HoraEntrada||'?')+' — '+(reg.HoraSalida||'?');
-  document.getElementById('plAsocOTNum').value='';
   document.getElementById('plAsocHDesde').value=reg.HoraEntrada||'07:00';
   document.getElementById('plAsocHHasta').value=reg.HoraSalida||'16:00';
   document.getElementById('plAsocJustif').value='';
   document.getElementById('plAsocJustDiv').style.display='none';
   document.getElementById('plModalAsociar').style.display='flex';
+  // Cargar OTs abiertas de la semana del registro
+  if(fechaStr) plCargarOTsSemana(fechaStr);
 
   // Listener para detectar horas fuera de rango
   document.getElementById('plAsocHDesde').onchange=plVerificarRangoAsoc;
@@ -10405,9 +10466,10 @@ function plGuardarAsociacion(){
   };
 
   fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'CREAR_ASOCIACION',payload:payload})})
-  .then(function(r){return r.json();})
+  .then(function(r){var ct=r.headers.get('content-type')||'';return ct.indexOf('application/json')!==-1?r.json():r.text().then(function(t){if(r.ok)return{ok:true};throw new Error(t);});})
   .then(function(){
     document.getElementById('plModalAsociar').style.display='none';
+    plOTsCacheWeek.key='';
     plCargarAsociaciones();
   }).catch(function(err){alert('Error al guardar asociación.');console.error(err);});
 }
@@ -10417,9 +10479,9 @@ function plEliminarAsociacion(asocId,event){
   if(!confirm('¿Eliminar esta asociación de OT?')) return;
   var webhook=WEBHOOK_PLANILLA!=='PENDING'?WEBHOOK_PLANILLA:WEBHOOK_ADMIN_CLIENTES;
   fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ELIMINAR_ASOCIACION',payload:{id:asocId}})})
-  .then(function(r){return r.json();})
+  .then(function(r){var ct=r.headers.get('content-type')||'';return ct.indexOf('application/json')!==-1?r.json():r.text().then(function(t){if(r.ok)return{ok:true};throw new Error(t);});})
   .then(function(){plCargarAsociaciones();})
-  .catch(function(err){alert('Error al eliminar.');console.error(err);});
+  .catch(function(err){alert('Error al eliminar: '+(err.message||err));console.error(err);});
 }
 
 /* === FIN MÓDULO PLANILLA === */
