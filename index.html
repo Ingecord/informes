@@ -10204,6 +10204,7 @@ function plResolverNombreColab(reg){
 
 function plEsTecnico(reg){
   // Verificar si el colaborador tiene Rol=Técnico o Supervisor
+  // Buscar por ColaboradorId en cache
   var cid=reg.ColaboradorId||reg.ColaboradorLookupId||'';
   if(cid&&plPersonalCache.length>0){
     for(var i=0;i<plPersonalCache.length;i++){
@@ -10213,7 +10214,19 @@ function plEsTecnico(reg){
       }
     }
   }
-  return true;
+  // Si tiene nombre de Colaborador como texto, buscar por nombre
+  var nombre=(reg.Colaborador||'').toLowerCase();
+  if(nombre&&plPersonalCache.length>0){
+    for(var j=0;j<plPersonalCache.length;j++){
+      var pNombre=(plPersonalCache[j].Title||plPersonalCache[j].Nombre||'').toLowerCase();
+      if(pNombre&&pNombre===nombre){
+        var rol2=(plPersonalCache[j].Rol||'').toLowerCase();
+        return rol2==='técnico'||rol2==='tecnico'||rol2==='supervisor';
+      }
+    }
+  }
+  // No encontrado en cache — no mostrar
+  return false;
 }
 
 function plRenderAsociaciones(){
