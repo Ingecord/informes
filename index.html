@@ -10342,9 +10342,32 @@ function plCargarOTsSemana(fechaStr){
   }
   sel.innerHTML='<option value="">Cargando OTs...</option>';
   var webhook=WEBHOOK_OT;
-  fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_OTS_SEMANA',payload:{fechaDesde:fDesde,fechaHasta:fHasta}})})
-  .then(function(r){return r.ok?r.json():r.text().then(function(t){console.error('GET_OTS_SEMANA resp:',t);return [];});})
-  .then(function(data){
+  // Cargar caches de clientes/sucursales si están vacíos (para resolver nombres)
+  var promesas=[
+    fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_OTS_SEMANA',payload:{fechaDesde:fDesde,fechaHasta:fHasta}})})
+    .then(function(r){return r.ok?r.json():r.text().then(function(t){console.error('GET_OTS_SEMANA resp:',t);return [];});})
+  ];
+  if(planClientesCache.length===0){
+    promesas.push(fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_CLIENTES'})}).then(function(r){return r.json();}).catch(function(){return [];}));
+  }
+  if(planSucursalesCache.length===0){
+    promesas.push(fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_SUCURSALES',payload:{clienteId:'todos'}})}).then(function(r){return r.json();}).catch(function(){return [];}));
+  }
+  Promise.all(promesas).then(function(results){
+    // Llenar caches si se cargaron
+    if(planClientesCache.length===0&&results[1]){
+      var cArr=Array.isArray(results[1])?results[1]:(results[1].value||results[1].results||[]);
+      planClientesCache=cArr.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
+    }
+    if(planSucursalesCache.length===0){
+      var sIdx=results[1]&&planClientesCache.length>0?2:1;
+      if(results[sIdx]){
+        var sArr=Array.isArray(results[sIdx])?results[sIdx]:(results[sIdx].value||results[sIdx].results||[]);
+        planSucursalesCache=sArr.map(function(item){var f=item.fields||item;f.id=f.id||item.id||item.ID||'';return f;});
+      }
+    }
+    // Procesar OTs
+    var data=results[0];
     var arr=Array.isArray(data)?data:(data.value||data.results||[]);
     var ots=[];
     arr.forEach(function(item){
@@ -10362,22 +10385,48 @@ function plCargarOTsSemana(fechaStr){
     sel.innerHTML='<option value="">Error cargando OTs</option>';
   });
 }
+function plResolverLookupOT(ot){
+  var cliente=ot.Cliente||'';
+  var suc=ot.Sucursal||'';
+  // Si Cliente es numérico, resolver desde cache
+  var cid=ot.ClienteLookupId||ot.ClienteId||'';
+  if((!cliente||!isNaN(cliente))&&cid){
+    for(var i=0;i<planClientesCache.length;i++){
+      if(String(planClientesCache[i].id||planClientesCache[i].Id)===String(cid)){cliente=planClientesCache[i].Title||planClientesCache[i].Nombre||'';break;}
+    }
+  }
+  if(!cliente&&!isNaN(ot.Cliente)&&ot.Cliente){
+    for(var i=0;i<planClientesCache.length;i++){
+      if(String(planClientesCache[i].id||planClientesCache[i].Id)===String(ot.Cliente)){cliente=planClientesCache[i].Title||planClientesCache[i].Nombre||'';break;}
+    }
+  }
+  // Si Sucursal es numérico, resolver desde cache
+  var sid=ot.SucursalIDLookupId||ot.SucursalId||'';
+  if((!suc||!isNaN(suc))&&sid){
+    for(var j=0;j<planSucursalesCache.length;j++){
+      if(String(planSucursalesCache[j].id||planSucursalesCache[j].Id)===String(sid)){suc=planSucursalesCache[j].Title||planSucursalesCache[j].Nombre||'';break;}
+    }
+  }
+  if(!suc&&!isNaN(ot.Sucursal)&&ot.Sucursal){
+    for(var j=0;j<planSucursalesCache.length;j++){
+      if(String(planSucursalesCache[j].id||planSucursalesCache[j].Id)===String(ot.Sucursal)){suc=planSucursalesCache[j].Title||planSucursalesCache[j].Nombre||'';break;}
+    }
+  }
+  return {cliente:cliente,sucursal:suc};
+}
 function plPoblarSelectOTs(ots){
   var sel=document.getElementById('plAsocOTNum');
   sel.innerHTML='<option value="">Seleccione una OT...</option>';
   ots.forEach(function(ot){
     var num=ot.Title||ot.OT_Numero||'';
-    var cliente=ot.Cliente||ot.ClienteLookupId||'';
-    var suc=ot.Sucursal||ot.SucursalIDLookupId||'';
+    var resuelto=plResolverLookupOT(ot);
     var tipo=ot.TipoTrabajo||ot.Tipo_Trabajo||'';
     var label=num;
-    if(cliente||suc||tipo){
-      var parts=[];
-      if(cliente) parts.push(cliente);
-      if(suc) parts.push(suc);
-      if(tipo) parts.push(tipo);
-      label=num+' — '+parts.join(' / ');
-    }
+    var parts=[];
+    if(resuelto.cliente) parts.push(resuelto.cliente);
+    if(resuelto.sucursal) parts.push(resuelto.sucursal);
+    if(tipo) parts.push(tipo);
+    if(parts.length>0) label=num+' — '+parts.join(' / ');
     var opt=document.createElement('option');
     opt.value=num;
     opt.textContent=label;
