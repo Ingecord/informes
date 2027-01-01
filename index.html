@@ -1599,7 +1599,7 @@ function renderModulos(){
     cards.push({color:'#E8A87C',icon:'&#128176;',title:'Planilla',action:'abrirPlanilla()'});
   }
 
-  var hallazgosRoles=['Gerencia','Coordinador','Asistente'];
+  var hallazgosRoles=['Gerencia','Coordinador','Asistente','Tecnico','Ayudante','ServiciosProfesionales','Supervisor'];
   if(hallazgosRoles.indexOf(rol)!==-1){
     cards.push({color:'#E85D75',icon:'&#128270;',title:'Hallazgos',action:'abrirHallazgos()'});
   }
@@ -2385,9 +2385,9 @@ function renderAccesos(){
   var btnHallazgos={icon:'&#128270;',label:'Hallazgos',color:'#E85D75',action:'abrirHallazgos()'};
 
   if(rol==='Tecnico'||rol==='Ayudante'||rol==='ServiciosProfesionales'){
-    btns=[btnInforme,btnHerramienta,btnMateriales,btnMedico,btnVacaciones,btnSugerencia];
+    btns=[btnInforme,btnHerramienta,btnMateriales,btnHallazgos,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Supervisor'){
-    btns=[btnOTs,btnHerramientasHistorial,btnMedico,btnVacaciones,btnSugerencia];
+    btns=[btnOTs,btnHerramientasHistorial,btnHallazgos,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Coordinador'){
     btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes,btnHallazgos,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Gerencia'){
