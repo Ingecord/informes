@@ -600,6 +600,77 @@ textarea{min-height:90px;resize:vertical}
 #planModalNuevo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;justify-content:center;align-items:center;padding:20px}
 @media(max-width:700px){.plan-kpi-row{grid-template-columns:repeat(3,1fr)}.plan-cal-grid{font-size:10px}.plan-cal-grid{grid-template-columns:70px repeat(7,1fr)}.plan-form-row,.plan-form-row-3{grid-template-columns:1fr}.plan-dash-grid{grid-template-columns:1fr}.plan-dash-kpi-row{grid-template-columns:repeat(2,1fr)}.plan-month-grid{font-size:9px}.plan-month-day{min-height:55px}.plan-month-item{font-size:8px}.plan-month-legend{gap:8px;font-size:10px}.plan-month-nav{flex-wrap:wrap}}
 
+/* === MÓDULO HALLAZGOS === */
+.hz-header{background:var(--teal);padding:20px 20px 22px}
+.hz-header .brand{font-size:11px;color:rgba(255,255,255,0.7);font-weight:500;letter-spacing:0.04em;text-transform:uppercase}
+.hz-header h1{font-size:20px;font-weight:700;color:white;margin-top:2px}
+.hz-header .subtitle{font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px}
+.hz-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 16px 0}
+.hz-stat{background:var(--white);border:1px solid var(--border-light);border-radius:var(--radius);padding:10px 8px;text-align:center}
+.hz-stat-num{font-size:22px;font-weight:700;line-height:1}
+.hz-stat-label{font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.03em;margin-top:4px}
+.hz-filters{display:flex;gap:6px;padding:12px 16px 0;overflow-x:auto}
+.hz-chip{padding:6px 14px;border-radius:99px;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;border:1px solid var(--border);background:var(--white);color:var(--text-muted);font-family:inherit}
+.hz-chip.active{background:var(--teal);color:white;border-color:var(--teal)}
+.hz-search{display:flex;gap:8px;padding:12px 16px}
+.hz-search input{flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text);background:var(--white);font-family:inherit}
+.hz-card{background:var(--white);border:1px solid var(--border-light);border-radius:var(--radius);margin:0 16px 10px;overflow:hidden}
+.hz-card-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 0}
+.hz-caso-id{font-size:13px;font-weight:700;color:var(--teal)}
+.hz-badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:0.03em}
+.hz-badge.urgente{background:var(--red-bg);color:var(--red-text)}
+.hz-badge.correctivo{background:var(--amber-bg);color:var(--amber-text)}
+.hz-badge.oportunidad{background:var(--blue-bg);color:var(--blue-text)}
+.hz-badge.cerrado{background:var(--green-bg);color:var(--green-text)}
+.hz-badge.en-progreso{background:var(--blue-bg);color:var(--blue-text)}
+.hz-badge.abierto{background:var(--amber-bg);color:var(--amber-text)}
+.hz-time-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
+.hz-time-badge.warning{background:var(--amber-bg);color:var(--amber-text)}
+.hz-time-badge.critical{background:var(--red-bg);color:var(--red-text)}
+.hz-time-badge.ok{background:var(--green-bg);color:var(--green-text)}
+.hz-card-body{padding:6px 14px 10px}
+.hz-card-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+.hz-card-detail{font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:8px}
+.hz-card-meta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:4px}
+.hz-meta-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-muted)}
+.hz-meta-item .val{font-weight:600;color:var(--text)}
+.hz-timeline{border-top:1px solid var(--border-light);padding:8px 14px 10px}
+.hz-timeline-title{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
+.hz-tl-item{display:flex;gap:8px;padding:3px 0}
+.hz-tl-dot{width:8px;height:8px;border-radius:50%;background:var(--teal-mid);margin-top:5px;flex-shrink:0}
+.hz-tl-dot.gray{background:var(--border)}
+.hz-tl-text{font-size:12px;color:var(--text)}
+.hz-tl-text .time{color:var(--text-muted);font-size:11px}
+.hz-card-actions{display:flex;border-top:1px solid var(--border-light)}
+.hz-action-btn{flex:1;padding:9px;font-size:11px;font-weight:600;cursor:pointer;text-align:center;border:none;background:transparent;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:4px}
+.hz-action-btn:not(:last-child){border-right:1px solid var(--border-light)}
+.hz-action-btn.comment{color:var(--teal)}
+.hz-action-btn.advance{color:var(--blue-text)}
+.hz-action-btn.delete{color:var(--red-text)}
+.hz-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:flex-end;justify-content:center}
+.hz-modal.active{display:flex}
+.hz-modal-inner{background:var(--white);border-radius:16px 16px 0 0;width:100%;max-width:430px;max-height:85vh;overflow-y:auto;padding:0 0 24px}
+.hz-modal-handle{width:36px;height:4px;background:var(--border);border-radius:99px;margin:10px auto}
+.hz-modal-header{padding:0 20px 12px;border-bottom:1px solid var(--border-light)}
+.hz-modal-header h2{font-size:16px;font-weight:700}
+.hz-modal-body{padding:16px 20px}
+.hz-modal-section{margin-bottom:16px}
+.hz-modal-section-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px}
+.hz-modal-field{margin-bottom:10px}
+.hz-modal-field label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px}
+.hz-modal-field textarea,.hz-modal-field select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;color:var(--text);background:var(--white);box-sizing:border-box}
+.hz-modal-field textarea{min-height:70px;resize:vertical}
+.hz-modal-actions{display:flex;gap:8px;padding:0 20px}
+.hz-modal-btn{flex:1;padding:12px;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;text-align:center;font-family:inherit;border:none}
+.hz-modal-btn.primary{background:var(--teal);color:white}
+.hz-modal-btn.secondary{background:var(--white);color:var(--text);border:1px solid var(--border)}
+.hz-modal-btn.danger{background:var(--red-bg);color:var(--red-text)}
+.hz-correo-preview{background:var(--surface);border-radius:var(--radius-sm);padding:12px;margin-top:8px}
+.hz-correo-preview .to{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+.hz-correo-preview .subject{font-size:13px;font-weight:600;margin-bottom:6px}
+.hz-correo-preview .body{font-size:12px;color:var(--text-muted);line-height:1.6}
+.hz-list{padding:0 0 80px}
+
 </style>
 </head>
 <body>
@@ -1089,6 +1160,59 @@ textarea{min-height:90px;resize:vertical}
   </div>
 </div>
 
+<!-- === MÓDULO HALLAZGOS === -->
+<div id="screenHallazgos" style="display:none">
+  <div class="hz-header">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div class="brand">Ingecord</div>
+        <h1>Seguimiento de Hallazgos</h1>
+        <div class="subtitle">Analista de Informes — GO</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button onclick="hzMostrarCorreo()" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit">&#9993; Correo diario</button>
+        <button onclick="showOnly('screenModulos')" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit">&#8592; Volver</button>
+      </div>
+    </div>
+  </div>
+  <div class="hz-stats" id="hzStats"></div>
+  <div class="hz-filters" id="hzFilters"></div>
+  <div class="hz-search">
+    <input id="hzBuscar" placeholder="Buscar por caso, equipo, OT..." oninput="hzRenderLista()">
+  </div>
+  <div class="hz-list" id="hzLista"></div>
+
+  <!-- Modal detalle -->
+  <div class="hz-modal" id="hzModalDetalle" onclick="if(event.target===this)hzCerrarDetalle()">
+    <div class="hz-modal-inner">
+      <div class="hz-modal-handle"></div>
+      <div class="hz-modal-header" id="hzDetalleHeader"></div>
+      <div class="hz-modal-body" id="hzDetalleBody"></div>
+      <div class="hz-modal-actions">
+        <button class="hz-modal-btn secondary" onclick="hzCerrarDetalle()">Cancelar</button>
+        <button class="hz-modal-btn danger" id="hzBtnEliminar">Eliminar</button>
+        <button class="hz-modal-btn primary" id="hzBtnGuardar">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal correo -->
+  <div class="hz-modal" id="hzModalCorreo" onclick="if(event.target===this)hzCerrarCorreo()">
+    <div class="hz-modal-inner">
+      <div class="hz-modal-handle"></div>
+      <div class="hz-modal-header">
+        <h2>Correo diario de seguimiento</h2>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px">El GO genera este correo para la coordinadora</div>
+      </div>
+      <div class="hz-modal-body" id="hzCorreoBody"></div>
+      <div class="hz-modal-actions">
+        <button class="hz-modal-btn secondary" onclick="hzCerrarCorreo()">Cancelar</button>
+        <button class="hz-modal-btn primary" onclick="hzEnviarCorreo()">Enviar correo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <style>
 .pl-section{padding:16px;}
 #screenPlanilla .ac-tab.active{color:#0F6E56;border-bottom:2px solid #0F6E56;font-weight:600}
@@ -1123,7 +1247,7 @@ var dxCkState={};
 var dxCkBuilt=false;
 var origenDashboard='tecnico';
 
-var SCREENS=['screenLobby','screenPin','screenModulos','screenDashboard','screenHerramientas','screenSeleccion','screenDX','screenVRF','screenSG','screenEXT','screenSolMedico','screenSolVacaciones','screenSolHerramienta','screenSolMateriales','screenSolSugerencia','screenNuevaHerramienta','screenSolCompra','screenNuevaOT','screenCotizaciones','screenDetalleCot','screenFormCot','screenAdminClientes','screenPlanificacion'];
+var SCREENS=['screenLobby','screenPin','screenModulos','screenDashboard','screenHerramientas','screenSeleccion','screenDX','screenVRF','screenSG','screenEXT','screenSolMedico','screenSolVacaciones','screenSolHerramienta','screenSolMateriales','screenSolSugerencia','screenNuevaHerramienta','screenSolCompra','screenNuevaOT','screenCotizaciones','screenDetalleCot','screenFormCot','screenAdminClientes','screenPlanificacion','screenHallazgos'];
 
 var MENSAJES_MOT=[
   'El trabajo bien hecho es la mejor forma de hablar por uno mismo.',
@@ -1147,7 +1271,7 @@ function showOnly(id){
   var target=document.getElementById(id);
   if(!target) return;
   var colScreens=['screenModulos','screenDashboard','screenHerramientas'];
-  var blockScreens=['screenSeleccion','screenDX','screenVRF','screenSG','screenEXT','screenSolMedico','screenSolVacaciones','screenSolHerramienta','screenSolMateriales','screenSolSugerencia','screenNuevaHerramienta','screenSolCompra','screenNuevaOT','screenModuloOTs','screenControlOTs','screenAdminClientes','screenPlanificacion','screenPlanilla'];
+  var blockScreens=['screenSeleccion','screenDX','screenVRF','screenSG','screenEXT','screenSolMedico','screenSolVacaciones','screenSolHerramienta','screenSolMateriales','screenSolSugerencia','screenNuevaHerramienta','screenSolCompra','screenNuevaOT','screenModuloOTs','screenControlOTs','screenAdminClientes','screenPlanificacion','screenPlanilla','screenHallazgos'];
   if(blockScreens.indexOf(id)!==-1){target.style.display='block';}
   else if(colScreens.indexOf(id)!==-1){target.style.display='flex';target.style.flexDirection='column';}
   else{target.style.display='flex';}
@@ -1473,6 +1597,11 @@ function renderModulos(){
   var planillaRoles=['Gerencia','Coordinador','Administrativa'];
   if(planillaRoles.indexOf(rol)!==-1){
     cards.push({color:'#E8A87C',icon:'&#128176;',title:'Planilla',action:'abrirPlanilla()'});
+  }
+
+  var hallazgosRoles=['Gerencia','Coordinador','Asistente','Tecnico','Ayudante','ServiciosProfesionales','Supervisor'];
+  if(hallazgosRoles.indexOf(rol)!==-1){
+    cards.push({color:'#E85D75',icon:'&#128270;',title:'Hallazgos',action:'abrirHallazgos()'});
   }
 
   cards.forEach(function(c){
@@ -2253,17 +2382,18 @@ function renderAccesos(){
   var btnAdminClientes={icon:'&#127970;',label:'Administrar clientes',color:'#5DCAA5',action:'abrirAdminClientes()'};
   var btnPlanificacion={icon:'&#128197;',label:'Planificación',color:'#7BBFEF',action:'abrirPlanificacion()'};
   var btnPlanilla={icon:'&#128176;',label:'Planilla',color:'#E8A87C',action:'abrirPlanilla()'};
+  var btnHallazgos={icon:'&#128270;',label:'Hallazgos',color:'#E85D75',action:'abrirHallazgos()'};
 
   if(rol==='Tecnico'||rol==='Ayudante'||rol==='ServiciosProfesionales'){
-    btns=[btnInforme,btnHerramienta,btnMateriales,btnMedico,btnVacaciones,btnSugerencia];
+    btns=[btnInforme,btnHerramienta,btnMateriales,btnHallazgos,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Supervisor'){
-    btns=[btnOTs,btnHerramientasHistorial,btnMedico,btnVacaciones,btnSugerencia];
+    btns=[btnOTs,btnHerramientasHistorial,btnHallazgos,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Coordinador'){
-    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes,btnMedico,btnVacaciones,btnSugerencia];
+    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes,btnHallazgos,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Gerencia'){
-    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes];
+    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes,btnHallazgos];
   } else if(rol==='Asistente'){
-    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnCompra,btnCotizaciones,btnAdminClientes,btnMedico,btnVacaciones,btnSugerencia];
+    btns=[btnHerramientasGestion,btnOTs,btnPlanificacion,btnCompra,btnCotizaciones,btnAdminClientes,btnHallazgos,btnMedico,btnVacaciones,btnSugerencia];
   } else if(rol==='Administrativa'){
     btns=[btnHerramientasGestion,btnPlanificacion,btnPlanilla,btnCompra,btnCotizaciones,btnAdminClientes,btnMedico,btnVacaciones,btnSugerencia];
   }
@@ -10544,6 +10674,351 @@ function plEliminarAsociacion(asocId,event){
 }
 
 /* === FIN MÓDULO PLANILLA === */
+
+/* === MÓDULO HALLAZGOS === */
+
+var hallazgosData=[
+  {id:'CASO-2027-0018',titulo:'Fuga de refrigerante en unidad condensadora — Torre B Piso 12',detalle:'Informe DX-4521: Se detectó pérdida de presión en línea de succión. Requiere reparación inmediata.',tipo:'urgente',estado:'abierto',equipo:'UC-B12-03',ot:'OT-1087',ubicacion:'Torre B P12',informe:'DX-4521',clasificacion:'REPARAR',fechaDeteccion:'2026-12-27T14:00:00',fechaCierre:null,acciones:[
+    {quien:'GO',texto:'Solicitó actualización a coordinadora',fecha:'2027-01-01T10:30:00'},
+    {quien:'Técnico',texto:'Completó inspección visual',fecha:'2026-12-30T15:15:00'},
+    {quien:'Coordinadora',texto:'Asignó técnico J. Pérez',fecha:'2026-12-28T09:00:00'},
+    {quien:'GO',texto:'Creó el caso desde informe DX-4521',fecha:'2026-12-27T14:00:00'}
+  ]},
+  {id:'CASO-2027-0017',titulo:'Motor de ventilador con vibración excesiva — Manejadora Piso 5',detalle:'Informe DX-4518: Vibración fuera de rango en motor de supply air. Recomendar reemplazo de rodamientos.',tipo:'correctivo',estado:'abierto',equipo:'MAU-05-01',ot:'OT-1092',ubicacion:'Piso 5',informe:'DX-4518',clasificacion:'REPARAR',fechaDeteccion:'2026-12-29T10:00:00',fechaCierre:null,acciones:[
+    {quien:'Coordinadora',texto:'Asignó técnico para revisión',fecha:'2026-12-30T11:00:00'},
+    {quien:'GO',texto:'Creó el caso desde informe DX-4518',fecha:'2026-12-29T10:00:00'}
+  ]},
+  {id:'CASO-2027-0016',titulo:'Falla en sensor de temperatura — Chiller secundario',detalle:'Informe DX-4516: Sensor T3 reporta lecturas erráticas. Posible daño por humedad.',tipo:'urgente',estado:'en-progreso',equipo:'CH-02',ot:'OT-1094',ubicacion:'Cuarto de máquinas',informe:'DX-4516',clasificacion:'REEMPLAZAR',fechaDeteccion:'2026-12-30T08:00:00',fechaCierre:null,acciones:[
+    {quien:'Técnico',texto:'Retiró sensor defectuoso, esperando repuesto',fecha:'2026-12-31T14:00:00'},
+    {quien:'Coordinadora',texto:'Aprobó orden de compra de sensor',fecha:'2026-12-30T16:00:00'},
+    {quien:'GO',texto:'Creó el caso desde informe DX-4516',fecha:'2026-12-30T08:00:00'}
+  ]},
+  {id:'CASO-2027-0015',titulo:'Filtro de aire obstruido en UMA — Laboratorio',detalle:'Informe DX-4515: Caída de presión diferencial indica saturación del filtro. Oportunidad de reemplazo preventivo.',tipo:'oportunidad',estado:'en-progreso',equipo:'UMA-LAB-01',ot:'OT-1095',ubicacion:'Laboratorio',informe:'DX-4515',clasificacion:'REEMPLAZAR',fechaDeteccion:'2026-12-31T09:00:00',fechaCierre:null,acciones:[
+    {quien:'Coordinadora',texto:'Solicitó filtros a proveedor',fecha:'2026-12-31T15:00:00'},
+    {quien:'GO',texto:'Creó el caso desde informe DX-4515',fecha:'2026-12-31T09:00:00'}
+  ]},
+  {id:'CASO-2027-0012',titulo:'Válvula de expansión defectuosa — Chiller principal',detalle:'Informe DX-4510: Reemplazada válvula EEV. Equipo operando dentro de parámetros normales.',tipo:'correctivo',estado:'cerrado',equipo:'CH-01',ot:'OT-1083',ubicacion:'Cuarto de máquinas',informe:'DX-4510',clasificacion:'REPARAR',fechaDeteccion:'2026-12-20T10:00:00',fechaCierre:'2026-12-28T16:00:00',acciones:[
+    {quien:'GO',texto:'Cerró caso — equipo operando normalmente',fecha:'2026-12-28T16:00:00'},
+    {quien:'Técnico',texto:'Completó reemplazo de válvula EEV',fecha:'2026-12-27T11:00:00'},
+    {quien:'Coordinadora',texto:'Aprobó compra de válvula',fecha:'2026-12-22T09:00:00'},
+    {quien:'GO',texto:'Creó el caso desde informe DX-4510',fecha:'2026-12-20T10:00:00'}
+  ]}
+];
+
+var hzFiltroActual='todos';
+
+function abrirHallazgos(){
+  showOnly('screenHallazgos');
+  hzFiltroActual='todos';
+  document.getElementById('hzBuscar').value='';
+  hzRenderStats();
+  hzRenderFiltros();
+  hzRenderLista();
+}
+
+function hzCalcTiempo(fechaStr){
+  var ahora=new Date();
+  var fecha=new Date(fechaStr);
+  var diff=ahora-fecha;
+  var dias=Math.floor(diff/(1000*60*60*24));
+  var horas=Math.floor((diff%(1000*60*60*24))/(1000*60*60));
+  if(dias>0) return dias+'d '+horas+'h';
+  return horas+'h';
+}
+
+function hzClaseTiempo(fechaStr){
+  var diff=new Date()-new Date(fechaStr);
+  var dias=diff/(1000*60*60*24);
+  if(dias>=5) return 'critical';
+  if(dias>=3) return 'warning';
+  return 'ok';
+}
+
+function hzRenderStats(){
+  var urgente=0,abierto=0,progreso=0,cerrado=0;
+  hallazgosData.forEach(function(h){
+    if(h.tipo==='urgente') urgente++;
+    if(h.estado==='abierto') abierto++;
+    if(h.estado==='en-progreso') progreso++;
+    if(h.estado==='cerrado') cerrado++;
+  });
+  document.getElementById('hzStats').innerHTML=
+    '<div class="hz-stat"><div class="hz-stat-num" style="color:var(--red-text)">'+urgente+'</div><div class="hz-stat-label">Urgente</div></div>'+
+    '<div class="hz-stat"><div class="hz-stat-num" style="color:var(--amber-text)">'+abierto+'</div><div class="hz-stat-label">Abierto</div></div>'+
+    '<div class="hz-stat"><div class="hz-stat-num" style="color:var(--blue-text)">'+progreso+'</div><div class="hz-stat-label">En progreso</div></div>'+
+    '<div class="hz-stat"><div class="hz-stat-num" style="color:var(--green-text)">'+cerrado+'</div><div class="hz-stat-label">Cerrado</div></div>';
+}
+
+function hzRenderFiltros(){
+  var filtros=['todos','urgente','correctivo','oportunidad','cerrado'];
+  var labels={todos:'Todos',urgente:'Urgente',correctivo:'Correctivo',oportunidad:'Oportunidad',cerrado:'Cerrado'};
+  var html='';
+  filtros.forEach(function(f){
+    html+='<button class="hz-chip'+(hzFiltroActual===f?' active':'')+'" onclick="hzSetFiltro(\''+f+'\')">'+labels[f]+'</button>';
+  });
+  document.getElementById('hzFilters').innerHTML=html;
+}
+
+function hzSetFiltro(f){
+  hzFiltroActual=f;
+  hzRenderFiltros();
+  hzRenderLista();
+}
+
+function hzFiltrar(){
+  var buscar=(document.getElementById('hzBuscar').value||'').toLowerCase();
+  return hallazgosData.filter(function(h){
+    if(hzFiltroActual!=='todos'){
+      if(hzFiltroActual==='cerrado'&&h.estado!=='cerrado') return false;
+      if(hzFiltroActual!=='cerrado'&&h.tipo!==hzFiltroActual) return false;
+    }
+    if(buscar){
+      var texto=(h.id+' '+h.titulo+' '+h.equipo+' '+(h.ot||'')).toLowerCase();
+      if(texto.indexOf(buscar)===-1) return false;
+    }
+    return true;
+  });
+}
+
+function hzFormatFecha(fechaStr){
+  if(!fechaStr) return '-';
+  var d=new Date(fechaStr);
+  var meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return d.getDate()+' '+meses[d.getMonth()];
+}
+
+function hzFormatFechaLarga(fechaStr){
+  if(!fechaStr) return '-';
+  var d=new Date(fechaStr);
+  var meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var h=d.getHours();var m=d.getMinutes();
+  var ampm=h>=12?'PM':'AM';h=h%12;if(h===0)h=12;
+  return d.getDate()+' '+meses[d.getMonth()]+' '+d.getFullYear()+', '+h+':'+(m<10?'0':'')+m+' '+ampm;
+}
+
+function hzRenderLista(){
+  var lista=hzFiltrar();
+  var cont=document.getElementById('hzLista');
+  if(lista.length===0){
+    cont.innerHTML='<div style="text-align:center;padding:40px 16px;color:var(--text-muted);font-size:13px">No se encontraron hallazgos</div>';
+    return;
+  }
+  var html='';
+  lista.forEach(function(h,idx){
+    var esCerrado=h.estado==='cerrado';
+    var tiempoBadge='';
+    if(!esCerrado){
+      var clase=hzClaseTiempo(h.fechaDeteccion);
+      tiempoBadge='<span class="hz-time-badge '+clase+'">&#9201; '+hzCalcTiempo(h.fechaDeteccion)+'</span>';
+    }
+    var badgeClass=h.tipo;
+    if(h.estado==='en-progreso') badgeClass='en-progreso';
+    if(esCerrado) badgeClass='cerrado';
+    var badgeLabel=h.tipo.charAt(0).toUpperCase()+h.tipo.slice(1);
+    if(h.estado==='en-progreso') badgeLabel='En progreso';
+    if(esCerrado) badgeLabel='Cerrado';
+
+    html+='<div class="hz-card"'+(esCerrado?' style="opacity:0.7"':'')+'>';
+    html+='<div class="hz-card-head" onclick="hzAbrirDetalle(\''+h.id+'\')">';
+    html+='<span class="hz-caso-id">'+h.id+'</span>';
+    html+='<div style="display:flex;gap:6px;align-items:center">'+tiempoBadge+'<span class="hz-badge '+badgeClass+'">'+badgeLabel+'</span></div>';
+    html+='</div>';
+    html+='<div class="hz-card-body" onclick="hzAbrirDetalle(\''+h.id+'\')">';
+    html+='<div class="hz-card-title">'+h.titulo+'</div>';
+    html+='<div class="hz-card-detail">'+h.detalle+'</div>';
+    html+='<div class="hz-card-meta">';
+    html+='<div class="hz-meta-item">&#128197; '+(esCerrado?'Abierto: <span class="val">'+hzFormatFecha(h.fechaDeteccion)+'</span> — Cerrado: <span class="val">'+hzFormatFecha(h.fechaCierre)+'</span>':'Detectado: <span class="val">'+hzFormatFecha(h.fechaDeteccion)+'</span>')+'</div>';
+    if(h.ot) html+='<div class="hz-meta-item">&#128203; OT: <span class="val">'+h.ot+'</span></div>';
+    html+='<div class="hz-meta-item">&#9881; Equipo: <span class="val">'+h.equipo+'</span></div>';
+    if(esCerrado){
+      var diffCierre=new Date(h.fechaCierre)-new Date(h.fechaDeteccion);
+      var diasCierre=Math.round(diffCierre/(1000*60*60*24));
+      html+='<div class="hz-meta-item">&#9201; Tiempo total: <span class="val">'+diasCierre+' días</span></div>';
+    }
+    html+='</div></div>';
+
+    if(!esCerrado&&h.acciones&&h.acciones.length>0){
+      html+='<div class="hz-timeline"><div class="hz-timeline-title">Última actividad</div>';
+      var mostrar=h.acciones.slice(0,2);
+      mostrar.forEach(function(a,i){
+        html+='<div class="hz-tl-item"><div class="hz-tl-dot'+(i>0?' gray':'')+'"></div><div class="hz-tl-text">'+a.quien+' '+a.texto.toLowerCase()+' <span class="time">— '+hzFormatFecha(a.fecha)+'</span></div></div>';
+      });
+      html+='</div>';
+    }
+
+    if(!esCerrado){
+      html+='<div class="hz-card-actions">';
+      html+='<button class="hz-action-btn comment" onclick="event.stopPropagation();hzAbrirDetalle(\''+h.id+'\')">&#128172; Comentar</button>';
+      html+='<button class="hz-action-btn advance" onclick="event.stopPropagation();hzAbrirDetalle(\''+h.id+'\')">&#128203; Avanzar</button>';
+      html+='<button class="hz-action-btn delete" onclick="event.stopPropagation();hzEliminar(\''+h.id+'\')">&#128465; Eliminar</button>';
+      html+='</div>';
+    }
+
+    html+='</div>';
+  });
+  cont.innerHTML=html;
+}
+
+function hzAbrirDetalle(casoId){
+  var h=null;
+  for(var i=0;i<hallazgosData.length;i++){
+    if(hallazgosData[i].id===casoId){h=hallazgosData[i];break;}
+  }
+  if(!h) return;
+
+  var esCerrado=h.estado==='cerrado';
+  var badgeClass=h.tipo;
+  if(h.estado==='en-progreso') badgeClass='en-progreso';
+  if(esCerrado) badgeClass='cerrado';
+  var badgeLabel=h.tipo.charAt(0).toUpperCase()+h.tipo.slice(1);
+  if(h.estado==='en-progreso') badgeLabel='En progreso';
+  if(esCerrado) badgeLabel='Cerrado';
+
+  var headerHtml='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">';
+  headerHtml+='<span class="hz-caso-id">'+h.id+'</span>';
+  headerHtml+='<span class="hz-badge '+badgeClass+'">'+badgeLabel+'</span></div>';
+  headerHtml+='<h2>'+h.titulo+'</h2>';
+  document.getElementById('hzDetalleHeader').innerHTML=headerHtml;
+
+  var bodyHtml='';
+
+  bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">Información del hallazgo</div>';
+  bodyHtml+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+  bodyHtml+='<div class="hz-meta-item">Informe: <span class="val">'+h.informe+'</span></div>';
+  bodyHtml+='<div class="hz-meta-item">OT: <span class="val">'+(h.ot||'-')+'</span></div>';
+  bodyHtml+='<div class="hz-meta-item">Equipo: <span class="val">'+h.equipo+'</span></div>';
+  bodyHtml+='<div class="hz-meta-item">Ubicación: <span class="val">'+h.ubicacion+'</span></div>';
+  bodyHtml+='<div class="hz-meta-item">Clasificación: <span class="val">'+h.clasificacion+'</span></div>';
+  var prioColor=h.tipo==='urgente'?'var(--red-text)':h.tipo==='correctivo'?'var(--amber-text)':'var(--blue-text)';
+  bodyHtml+='<div class="hz-meta-item">Prioridad: <span class="val" style="color:'+prioColor+'">'+h.tipo.toUpperCase()+'</span></div>';
+  bodyHtml+='</div></div>';
+
+  if(!esCerrado){
+    var tiempoAbierto=hzCalcTiempo(h.fechaDeteccion);
+    var claseAbierto=hzClaseTiempo(h.fechaDeteccion);
+    var bgAbierto=claseAbierto==='critical'?'var(--red-bg)':claseAbierto==='warning'?'var(--amber-bg)':'var(--green-bg)';
+    var colorAbierto=claseAbierto==='critical'?'var(--red-text)':claseAbierto==='warning'?'var(--amber-text)':'var(--green-text)';
+    var tiempoUltima=h.acciones.length>0?hzCalcTiempo(h.acciones[0].fecha):'-';
+    bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">Medición de tiempos</div>';
+    bodyHtml+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+    bodyHtml+='<div style="background:'+bgAbierto+';border-radius:var(--radius-sm);padding:10px;text-align:center"><div style="font-size:18px;font-weight:700;color:'+colorAbierto+'">'+tiempoAbierto+'</div><div style="font-size:10px;color:'+colorAbierto+';font-weight:600;text-transform:uppercase">Tiempo abierto</div></div>';
+    bodyHtml+='<div style="background:var(--amber-bg);border-radius:var(--radius-sm);padding:10px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--amber-text)">'+tiempoUltima+'</div><div style="font-size:10px;color:var(--amber-text);font-weight:600;text-transform:uppercase">Última acción</div></div>';
+    bodyHtml+='</div></div>';
+  } else {
+    var diffTotal=new Date(h.fechaCierre)-new Date(h.fechaDeteccion);
+    var diasTotal=Math.round(diffTotal/(1000*60*60*24));
+    bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">Medición de tiempos</div>';
+    bodyHtml+='<div style="background:var(--green-bg);border-radius:var(--radius-sm);padding:10px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--green-text)">'+diasTotal+' días</div><div style="font-size:10px;color:var(--green-text);font-weight:600;text-transform:uppercase">Tiempo total de resolución</div></div>';
+    bodyHtml+='</div>';
+  }
+
+  bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">Historial de acciones</div>';
+  h.acciones.forEach(function(a,i){
+    bodyHtml+='<div class="hz-tl-item"><div class="hz-tl-dot'+(i>0?' gray':'')+'"></div><div class="hz-tl-text"><b>'+a.quien+'</b> '+a.texto.toLowerCase()+'<br><span class="time">'+hzFormatFechaLarga(a.fecha)+'</span></div></div>';
+  });
+  bodyHtml+='</div>';
+
+  if(!esCerrado){
+    bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">Agregar comentario / retroalimentación</div>';
+    bodyHtml+='<div class="hz-modal-field"><textarea id="hzComentario" placeholder="Escriba su comentario o actualización de avance..."></textarea></div>';
+    bodyHtml+='<div class="hz-modal-field"><label>Cambiar estado</label><select id="hzNuevoEstado">';
+    bodyHtml+='<option value="abierto"'+(h.estado==='abierto'?' selected':'')+'>Abierto</option>';
+    bodyHtml+='<option value="en-progreso"'+(h.estado==='en-progreso'?' selected':'')+'>En progreso</option>';
+    bodyHtml+='<option value="cerrado-resuelto">Cerrado — Resuelto</option>';
+    bodyHtml+='<option value="cerrado-no-procede">Cerrado — No procede</option>';
+    bodyHtml+='</select></div></div>';
+  }
+
+  document.getElementById('hzDetalleBody').innerHTML=bodyHtml;
+
+  document.getElementById('hzBtnGuardar').onclick=function(){hzGuardarDetalle(casoId);};
+  document.getElementById('hzBtnEliminar').onclick=function(){hzEliminar(casoId);};
+  document.getElementById('hzBtnEliminar').style.display=esCerrado?'none':'block';
+  document.getElementById('hzBtnGuardar').style.display=esCerrado?'none':'block';
+
+  document.getElementById('hzModalDetalle').classList.add('active');
+}
+
+function hzCerrarDetalle(){
+  document.getElementById('hzModalDetalle').classList.remove('active');
+}
+
+function hzGuardarDetalle(casoId){
+  var h=null;var idx=-1;
+  for(var i=0;i<hallazgosData.length;i++){
+    if(hallazgosData[i].id===casoId){h=hallazgosData[i];idx=i;break;}
+  }
+  if(!h) return;
+
+  var comentario=(document.getElementById('hzComentario')||{}).value||'';
+  var nuevoEstado=(document.getElementById('hzNuevoEstado')||{}).value||h.estado;
+
+  if(comentario.trim()){
+    h.acciones.unshift({quien:session.nombre||'GO',texto:comentario.trim(),fecha:new Date().toISOString()});
+  }
+
+  if(nuevoEstado.indexOf('cerrado')===0){
+    h.estado='cerrado';
+    h.fechaCierre=new Date().toISOString();
+    var motivo=nuevoEstado==='cerrado-resuelto'?'Resuelto':'No procede';
+    h.acciones.unshift({quien:session.nombre||'GO',texto:'Cerró caso — '+motivo,fecha:new Date().toISOString()});
+  } else {
+    h.estado=nuevoEstado;
+  }
+
+  hzCerrarDetalle();
+  hzRenderStats();
+  hzRenderLista();
+}
+
+function hzEliminar(casoId){
+  if(!confirm('¿Está seguro de eliminar el caso '+casoId+'?')) return;
+  hallazgosData=hallazgosData.filter(function(h){return h.id!==casoId;});
+  hzCerrarDetalle();
+  hzRenderStats();
+  hzRenderLista();
+}
+
+function hzMostrarCorreo(){
+  var pendientes=hallazgosData.filter(function(h){return h.estado!=='cerrado';});
+  var hoy=new Date();
+  var meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var fechaHoy=hoy.getDate()+' de '+meses[hoy.getMonth()]+' '+hoy.getFullYear();
+
+  var bodyHtml='<div class="hz-correo-preview">';
+  bodyHtml+='<div class="to">Para: coordinadora@ingecord.com</div>';
+  bodyHtml+='<div class="subject">Seguimiento de hallazgos — '+fechaHoy+'</div>';
+  bodyHtml+='<div class="body">Buenos días,<br><br>A continuación el estado de los hallazgos pendientes:<br><br>';
+
+  if(pendientes.length===0){
+    bodyHtml+='No hay hallazgos pendientes en este momento.<br><br>';
+  } else {
+    pendientes.forEach(function(h){
+      var tipoLabel=h.tipo.toUpperCase();
+      if(h.estado==='en-progreso') tipoLabel='EN PROGRESO';
+      bodyHtml+='<b>'+h.id+'</b> ('+tipoLabel+') — '+h.titulo.split(' — ')[0]+'<br>';
+      bodyHtml+='&#9201; '+hzCalcTiempo(h.fechaDeteccion)+' abierto.';
+      if(h.acciones.length>0) bodyHtml+=' '+h.acciones[0].quien+': '+h.acciones[0].texto.toLowerCase()+'.';
+      bodyHtml+='<br><br>';
+    });
+  }
+
+  bodyHtml+='Favor actualizar el estatus de cada caso.<br><br>Saludos,<br>GO — Sistema Ingecord</div></div>';
+
+  document.getElementById('hzCorreoBody').innerHTML=bodyHtml;
+  document.getElementById('hzModalCorreo').classList.add('active');
+}
+
+function hzCerrarCorreo(){
+  document.getElementById('hzModalCorreo').classList.remove('active');
+}
+
+function hzEnviarCorreo(){
+  alert('Correo enviado a la coordinadora.');
+  hzCerrarCorreo();
+}
+
+/* === FIN MÓDULO HALLAZGOS === */
 </script>
 
 </body>
