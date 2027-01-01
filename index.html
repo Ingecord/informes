@@ -1230,6 +1230,9 @@ var WEBHOOK_HERR='https://hook.us2.make.com/h772bobeo1wfik0qrnupo9lrk9blltyb';
 var CONSULTA_URL='https://hook.us2.make.com/apdlfnasi6d3hxdgj4f3l4wyr6lndip4';
 var PA_URL='https://hook.us2.make.com/7ewyz9o2o108solu40zj6ovlz2pvjduq';
 var WEBHOOK_PLANILLA='https://hook.us2.make.com/67ksiysisafu3frg85qzmhyegc6kfkur';
+var WEBHOOK_HZ_LIST='https://hook.us2.make.com/6u5p5ibydmaejo4qy2oxjnhkcmi4meoj';
+var WEBHOOK_HZ_UPDATE='https://hook.us2.make.com/acwawgfs66376j6b4s3mmabhugoumkc3';
+var WEBHOOK_HZ_DELETE='https://hook.us2.make.com/ck4dj1lfqle1rfgh7pz69to63ugvq5vh';
 
 var session={nombre:null,rol:null,id:null};
 var pinBuffer='';
@@ -10678,16 +10681,68 @@ function plEliminarAsociacion(asocId,event){
 /* === MÓDULO HALLAZGOS === */
 
 var hallazgosData=[];
+var hzCargando=false;
 
 var hzFiltroActual='todos';
+
+function hzTransformar(rec){
+  var d=rec.data||rec;
+  var acciones=[];
+  try{acciones=JSON.parse(d.acciones||'[]');}catch(e){}
+  var comentarios=[];
+  try{comentarios=JSON.parse(d.comentarios||'[]');}catch(e){}
+  var titulo=d.hallazgo||'';
+  if(titulo.length>120) titulo=titulo.substring(0,120)+'...';
+  return {
+    _key:rec.key||'',
+    id:d.caso||'',
+    titulo:(d.categoria||'').toUpperCase()+' — '+(d.equipo||'Sin equipo'),
+    detalle:d.hallazgo||'',
+    tipo:(d.categoria||'oportunidad').toLowerCase(),
+    estado:d.estado||'abierto',
+    informe:d.cliente||'',
+    ot:d.ot||'',
+    equipo:d.equipo||'',
+    ubicacion:d.sucursal||'',
+    clasificacion:d.accion_sugerida||'',
+    recomendacion:d.recomendacion||'',
+    tecnico:d.tecnico||'',
+    fechaDeteccion:d.fecha_deteccion||'',
+    fechaActualizacion:d.fecha_actualizacion||'',
+    fechaCierre:d.estado==='cerrado'?(d.fecha_actualizacion||''):'',
+    acciones:acciones,
+    comentarios:comentarios
+  };
+}
+
+function hzCargarDatos(cb){
+  hzCargando=true;
+  var cont=document.getElementById('hzLista');
+  if(cont) cont.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-muted)">Cargando hallazgos...</div>';
+  fetch(WEBHOOK_HZ_LIST,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'listar'})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    hzCargando=false;
+    var arr=Array.isArray(data)?data:(data&&data.array?data.array:[]);
+    hallazgosData=arr.map(hzTransformar);
+    if(cb) cb();
+  })
+  .catch(function(e){
+    hzCargando=false;
+    hallazgosData=[];
+    if(cb) cb();
+  });
+}
 
 function abrirHallazgos(){
   showOnly('screenHallazgos');
   hzFiltroActual='todos';
   document.getElementById('hzBuscar').value='';
-  hzRenderStats();
-  hzRenderFiltros();
-  hzRenderLista();
+  hzCargarDatos(function(){
+    hzRenderStats();
+    hzRenderFiltros();
+    hzRenderLista();
+  });
 }
 
 function hzCalcTiempo(fechaStr){
@@ -10929,16 +10984,28 @@ function hzGuardarDetalle(casoId){
   var nuevoEstado=(document.getElementById('hzNuevoEstado')||{}).value||h.estado;
 
   if(comentario.trim()){
-    h.acciones.unshift({quien:session.nombre||'GO',texto:comentario.trim(),fecha:new Date().toISOString()});
+    h.acciones.unshift({quien:session.nombre||'Usuario',texto:comentario.trim(),fecha:new Date().toISOString()});
   }
 
   if(nuevoEstado.indexOf('cerrado')===0){
     h.estado='cerrado';
     h.fechaCierre=new Date().toISOString();
+    h.fechaActualizacion=new Date().toISOString();
     var motivo=nuevoEstado==='cerrado-resuelto'?'Resuelto':'No procede';
-    h.acciones.unshift({quien:session.nombre||'GO',texto:'Cerró caso — '+motivo,fecha:new Date().toISOString()});
+    h.acciones.unshift({quien:session.nombre||'Usuario',texto:'Cerró caso — '+motivo,fecha:new Date().toISOString()});
   } else {
     h.estado=nuevoEstado;
+    h.fechaActualizacion=new Date().toISOString();
+  }
+
+  if(h._key){
+    fetch(WEBHOOK_HZ_UPDATE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      key:h._key,
+      estado:h.estado,
+      fecha_actualizacion:h.fechaActualizacion||new Date().toISOString(),
+      comentarios:JSON.stringify(h.comentarios||[]),
+      acciones:JSON.stringify(h.acciones||[])
+    })}).catch(function(e){});
   }
 
   hzCerrarDetalle();
@@ -10948,7 +11015,14 @@ function hzGuardarDetalle(casoId){
 
 function hzEliminar(casoId){
   if(!confirm('¿Está seguro de eliminar el caso '+casoId+'?')) return;
-  hallazgosData=hallazgosData.filter(function(h){return h.id!==casoId;});
+  var h=null;
+  for(var i=0;i<hallazgosData.length;i++){
+    if(hallazgosData[i].id===casoId){h=hallazgosData[i];break;}
+  }
+  if(h&&h._key){
+    fetch(WEBHOOK_HZ_DELETE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:h._key})}).catch(function(e){});
+  }
+  hallazgosData=hallazgosData.filter(function(x){return x.id!==casoId;});
   hzCerrarDetalle();
   hzRenderStats();
   hzRenderLista();
