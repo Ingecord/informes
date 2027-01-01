@@ -1269,6 +1269,7 @@ function getMensajeMotivacional(){
 }
 
 function showOnly(id){
+  if(id==='screenModulos'&&session.nombre){launchDashboard();return;}
   var all=document.querySelectorAll('body > div[id]');
   all.forEach(function(el){el.style.display='none';});
   var target=document.getElementById(id);
@@ -1325,6 +1326,7 @@ function routeByRole(){
 }
 
 function launchDashboard(){
+  if(!session.nombre){showOnly('screenLobby');return;}
   showOnly('screenDashboard');
   var p=session.nombre.split(' ');var ini='';for(var i=0;i<Math.min(p.length,2);i++) ini+=p[i][0];
   document.getElementById('dashAvatar').textContent=ini.toUpperCase();
