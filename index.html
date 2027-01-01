@@ -10677,33 +10677,7 @@ function plEliminarAsociacion(asocId,event){
 
 /* === MÓDULO HALLAZGOS === */
 
-var hallazgosData=[
-  {id:'CASO-2027-0018',titulo:'Fuga de refrigerante en unidad condensadora — Torre B Piso 12',detalle:'Informe DX-4521: Se detectó pérdida de presión en línea de succión. Requiere reparación inmediata.',tipo:'urgente',estado:'abierto',equipo:'UC-B12-03',ot:'OT-1087',ubicacion:'Torre B P12',informe:'DX-4521',clasificacion:'REPARAR',fechaDeteccion:'2026-12-27T14:00:00',fechaCierre:null,acciones:[
-    {quien:'GO',texto:'Solicitó actualización a coordinadora',fecha:'2027-01-01T10:30:00'},
-    {quien:'Técnico',texto:'Completó inspección visual',fecha:'2026-12-30T15:15:00'},
-    {quien:'Coordinadora',texto:'Asignó técnico J. Pérez',fecha:'2026-12-28T09:00:00'},
-    {quien:'GO',texto:'Creó el caso desde informe DX-4521',fecha:'2026-12-27T14:00:00'}
-  ]},
-  {id:'CASO-2027-0017',titulo:'Motor de ventilador con vibración excesiva — Manejadora Piso 5',detalle:'Informe DX-4518: Vibración fuera de rango en motor de supply air. Recomendar reemplazo de rodamientos.',tipo:'correctivo',estado:'abierto',equipo:'MAU-05-01',ot:'OT-1092',ubicacion:'Piso 5',informe:'DX-4518',clasificacion:'REPARAR',fechaDeteccion:'2026-12-29T10:00:00',fechaCierre:null,acciones:[
-    {quien:'Coordinadora',texto:'Asignó técnico para revisión',fecha:'2026-12-30T11:00:00'},
-    {quien:'GO',texto:'Creó el caso desde informe DX-4518',fecha:'2026-12-29T10:00:00'}
-  ]},
-  {id:'CASO-2027-0016',titulo:'Falla en sensor de temperatura — Chiller secundario',detalle:'Informe DX-4516: Sensor T3 reporta lecturas erráticas. Posible daño por humedad.',tipo:'urgente',estado:'en-progreso',equipo:'CH-02',ot:'OT-1094',ubicacion:'Cuarto de máquinas',informe:'DX-4516',clasificacion:'REEMPLAZAR',fechaDeteccion:'2026-12-30T08:00:00',fechaCierre:null,acciones:[
-    {quien:'Técnico',texto:'Retiró sensor defectuoso, esperando repuesto',fecha:'2026-12-31T14:00:00'},
-    {quien:'Coordinadora',texto:'Aprobó orden de compra de sensor',fecha:'2026-12-30T16:00:00'},
-    {quien:'GO',texto:'Creó el caso desde informe DX-4516',fecha:'2026-12-30T08:00:00'}
-  ]},
-  {id:'CASO-2027-0015',titulo:'Filtro de aire obstruido en UMA — Laboratorio',detalle:'Informe DX-4515: Caída de presión diferencial indica saturación del filtro. Oportunidad de reemplazo preventivo.',tipo:'oportunidad',estado:'en-progreso',equipo:'UMA-LAB-01',ot:'OT-1095',ubicacion:'Laboratorio',informe:'DX-4515',clasificacion:'REEMPLAZAR',fechaDeteccion:'2026-12-31T09:00:00',fechaCierre:null,acciones:[
-    {quien:'Coordinadora',texto:'Solicitó filtros a proveedor',fecha:'2026-12-31T15:00:00'},
-    {quien:'GO',texto:'Creó el caso desde informe DX-4515',fecha:'2026-12-31T09:00:00'}
-  ]},
-  {id:'CASO-2027-0012',titulo:'Válvula de expansión defectuosa — Chiller principal',detalle:'Informe DX-4510: Reemplazada válvula EEV. Equipo operando dentro de parámetros normales.',tipo:'correctivo',estado:'cerrado',equipo:'CH-01',ot:'OT-1083',ubicacion:'Cuarto de máquinas',informe:'DX-4510',clasificacion:'REPARAR',fechaDeteccion:'2026-12-20T10:00:00',fechaCierre:'2026-12-28T16:00:00',acciones:[
-    {quien:'GO',texto:'Cerró caso — equipo operando normalmente',fecha:'2026-12-28T16:00:00'},
-    {quien:'Técnico',texto:'Completó reemplazo de válvula EEV',fecha:'2026-12-27T11:00:00'},
-    {quien:'Coordinadora',texto:'Aprobó compra de válvula',fecha:'2026-12-22T09:00:00'},
-    {quien:'GO',texto:'Creó el caso desde informe DX-4510',fecha:'2026-12-20T10:00:00'}
-  ]}
-];
+var hallazgosData=[];
 
 var hzFiltroActual='todos';
 
@@ -10800,7 +10774,8 @@ function hzRenderLista(){
   var lista=hzFiltrar();
   var cont=document.getElementById('hzLista');
   if(lista.length===0){
-    cont.innerHTML='<div style="text-align:center;padding:40px 16px;color:var(--text-muted);font-size:13px">No se encontraron hallazgos</div>';
+    var msg=hallazgosData.length===0?'No hay hallazgos registrados aún. Los hallazgos detectados por el Analista de Informes aparecerán aquí.':'No se encontraron hallazgos con ese filtro.';
+    cont.innerHTML='<div style="text-align:center;padding:40px 16px;color:var(--text-muted);font-size:13px">'+msg+'</div>';
     return;
   }
   var html='';
