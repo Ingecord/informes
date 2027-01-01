@@ -1171,7 +1171,7 @@ textarea{min-height:90px;resize:vertical}
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <button onclick="hzMostrarCorreo()" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit">&#9993; Correo diario</button>
-        <button onclick="launchModulos()" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit">&#8592; Volver</button>
+        <button onclick="launchDashboard()" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit">&#8592; Volver</button>
       </div>
     </div>
   </div>
@@ -1286,7 +1286,7 @@ function volverAlOrigen(){
   if(origenDashboard==='tecnico'){
     showOnly('screenSeleccion');
   } else {
-    launchModulos();
+    launchDashboard();
   }
 }
 
