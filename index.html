@@ -10966,6 +10966,7 @@ function hzAbrirDetalle(casoId){
   bodyHtml+='<div class="hz-meta-item">Cliente: <span class="val">'+h.informe+'</span></div>';
   bodyHtml+='<div class="hz-meta-item">OT: <span class="val">'+(h.ot||'-')+'</span></div>';
   bodyHtml+='<div class="hz-meta-item">Equipo: <span class="val">'+h.equipo+'</span></div>';
+  bodyHtml+='<div class="hz-meta-item">Sucursal: <span class="val">'+(h.ubicacion||'-')+'</span></div>';
   bodyHtml+='<div class="hz-meta-item">Técnico: <span class="val">'+(h.tecnico||'-')+'</span></div>';
   bodyHtml+='<div class="hz-meta-item">Acción: <span class="val">'+h.clasificacion+'</span></div>';
   var prioColor=h.tipo==='urgente'?'var(--red-text)':h.tipo==='correctivo'?'var(--amber-text)':'var(--blue-text)';
