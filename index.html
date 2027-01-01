@@ -10917,13 +10917,57 @@ function hzAbrirDetalle(casoId){
 
   var bodyHtml='';
 
-  bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">Información del hallazgo</div>';
+  bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">&#128203; Descripción del problema</div>';
+  bodyHtml+='<div style="font-size:13px;line-height:1.6;color:var(--text);background:var(--surface,#f8f9fa);border-radius:var(--radius-sm);padding:12px;border-left:3px solid '+(h.tipo==='urgente'?'var(--red-text)':h.tipo==='correctivo'?'var(--amber-text)':'var(--blue-text)')+'">'+h.detalle+'</div>';
+  bodyHtml+='</div>';
+
+  var recomText=h.recomendacion||'';
+  if(recomText){
+    var porqueIdx=recomText.indexOf('POR QUÉ ES UN HALLAZGO:');
+    var recomIdx=recomText.indexOf('RECOMENDACIONES:');
+    var porqueText='';
+    var pasosText='';
+    if(porqueIdx!==-1){
+      var porqueEnd=recomIdx!==-1?recomIdx:recomText.length;
+      porqueText=recomText.substring(porqueIdx+23,porqueEnd).trim();
+    }
+    if(recomIdx!==-1){
+      pasosText=recomText.substring(recomIdx+16).trim();
+    }
+    if(!porqueText&&!pasosText){
+      porqueText=recomText;
+    }
+
+    if(porqueText){
+      bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">&#128269; Por qué es un hallazgo</div>';
+      bodyHtml+='<div style="font-size:13px;line-height:1.6;color:var(--text);padding:0 4px">'+porqueText+'</div></div>';
+    }
+
+    if(pasosText){
+      var pasos=pasosText.split(/\n/).filter(function(l){return l.trim();});
+      bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">&#9989; Pasos a seguir para resolver</div>';
+      bodyHtml+='<div style="padding:0">';
+      pasos.forEach(function(paso){
+        var pasoClean=paso.replace(/^\d+\.\s*/,'').trim();
+        if(!pasoClean) return;
+        var numMatch=paso.match(/^(\d+)\./);
+        var num=numMatch?numMatch[1]:'';
+        bodyHtml+='<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--border-light,#f0f0f0)">';
+        if(num) bodyHtml+='<div style="min-width:24px;height:24px;background:var(--teal);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">'+num+'</div>';
+        bodyHtml+='<div style="font-size:13px;line-height:1.5;color:var(--text)">'+pasoClean+'</div>';
+        bodyHtml+='</div>';
+      });
+      bodyHtml+='</div></div>';
+    }
+  }
+
+  bodyHtml+='<div class="hz-modal-section"><div class="hz-modal-section-title">&#128196; Información del caso</div>';
   bodyHtml+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
-  bodyHtml+='<div class="hz-meta-item">Informe: <span class="val">'+h.informe+'</span></div>';
+  bodyHtml+='<div class="hz-meta-item">Cliente: <span class="val">'+h.informe+'</span></div>';
   bodyHtml+='<div class="hz-meta-item">OT: <span class="val">'+(h.ot||'-')+'</span></div>';
   bodyHtml+='<div class="hz-meta-item">Equipo: <span class="val">'+h.equipo+'</span></div>';
-  bodyHtml+='<div class="hz-meta-item">Ubicación: <span class="val">'+h.ubicacion+'</span></div>';
-  bodyHtml+='<div class="hz-meta-item">Clasificación: <span class="val">'+h.clasificacion+'</span></div>';
+  bodyHtml+='<div class="hz-meta-item">Técnico: <span class="val">'+(h.tecnico||'-')+'</span></div>';
+  bodyHtml+='<div class="hz-meta-item">Acción: <span class="val">'+h.clasificacion+'</span></div>';
   var prioColor=h.tipo==='urgente'?'var(--red-text)':h.tipo==='correctivo'?'var(--amber-text)':'var(--blue-text)';
   bodyHtml+='<div class="hz-meta-item">Prioridad: <span class="val" style="color:'+prioColor+'">'+h.tipo.toUpperCase()+'</span></div>';
   bodyHtml+='</div></div>';
