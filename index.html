@@ -10748,8 +10748,10 @@ function abrirHallazgos(){
 }
 
 function hzCalcTiempo(fechaStr){
+  if(!fechaStr) return '-';
   var ahora=new Date();
   var fecha=new Date(fechaStr);
+  if(isNaN(fecha.getTime())) return '-';
   var diff=ahora-fecha;
   var dias=Math.floor(diff/(1000*60*60*24));
   var horas=Math.floor((diff%(1000*60*60*24))/(1000*60*60));
@@ -10814,6 +10816,7 @@ function hzFiltrar(){
 function hzFormatFecha(fechaStr){
   if(!fechaStr) return '-';
   var d=new Date(fechaStr);
+  if(isNaN(d.getTime())) return '-';
   var meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   return d.getDate()+' '+meses[d.getMonth()];
 }
