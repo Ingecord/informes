@@ -5084,6 +5084,16 @@ function dashRenderCuelloBotella(cerradas){
 }
 
 /* ---- Detalle ---- */
+/* Proveedores sin repetir, tomados del detalle por ítem ('prov1|prov2|...') */
+function solpProveedoresUnicos(item){
+  var unicos=[];
+  (item.proveedoresDetalle||'').split('|').forEach(function(p){
+    p=p.trim();
+    if(p&&unicos.indexOf(p)===-1) unicos.push(p);
+  });
+  return unicos.join(', ')||item.proveedor||'';
+}
+
 function solpVerDetalle(id){
   var item=solpCache.find(function(i){return String(i.id)===String(id);});
   if(!item) return;
@@ -5105,7 +5115,7 @@ function solpVerDetalle(id){
     {k:'SO Zoho',v:item.ordenVenta?'<span style="color:var(--solp-green)">✓</span> '+item.ordenVenta:'<span style="color:var(--text-muted)">Sin asignar</span>'},
     {k:'Cliente',v:item.cliente||'-'},
     {k:'Categoría',v:item.tipoMaterial||'-'},
-    {k:'Proveedor asignado',v:item.proveedor||'Sin asignar'},
+    {k:'Proveedor asignado',v:solpProveedoresUnicos(item)||'<span style="color:var(--text-muted)">Sin asignar</span>'},
     {k:'Ubicación / Sitio',v:item.ubicacion||'-'},
     {k:'Fecha requerida',v:item.fechaRequerida?solpFormatFecha(item.fechaRequerida)+(solpDiasParaFecha(item.fechaRequerida)<0?' <span style="color:var(--solp-red);font-weight:600">⚠ VENCIDA</span>':solpDiasParaFecha(item.fechaRequerida)<=2?' <span style="color:#f59e0b;font-weight:600">⚡ '+solpDiasParaFecha(item.fechaRequerida)+' días</span>':''):'<span style="color:var(--text-muted)">N/A</span>'},
     {k:'Órdenes de Compra',v:(item.ordenesCompra||item.ordenCompra)?'<span style="color:var(--solp-green);font-weight:700">🧾 '+(item.ordenesCompra||item.ordenCompra)+'</span>':'<span style="color:var(--text-muted)">Sin asignar</span>'}
