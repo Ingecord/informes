@@ -4488,53 +4488,50 @@ function renderModuloOTs(){
     <!-- Panel Items (colapsable en mobile) -->
     <div style="display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--border-light)">
       <!-- Header items -->
-      <div onclick="scToggleItems()" style="padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;cursor:pointer">
-        <div style="font-size:13px;font-weight:600;color:var(--text)">
-          &#128230; Items identificados (<span id="scItemsCount">0</span>)
+      <div onclick="scToggleItems()" style="padding:10px 16px;background:linear-gradient(135deg,#0C447C,#1a5ea8);border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;cursor:pointer">
+        <div style="font-size:13px;font-weight:700;color:#fff;letter-spacing:0.3px">
+          Items de Cotizaci&oacute;n (<span id="scItemsCount">0</span>)
         </div>
-        <span id="scItemsToggleIcon" style="font-size:12px;color:var(--text-muted)">&#9660;</span>
+        <span id="scItemsToggleIcon" style="font-size:12px;color:rgba(255,255,255,0.7)">&#9660;</span>
       </div>
 
       <!-- Items lista -->
       <div id="scItemsPanel" style="flex:1;overflow-y:auto">
-        <div id="scItemsLista" style="padding:12px 16px">
-          <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px">
+        <div id="scItemsLista" style="padding:0">
+          <div style="text-align:center;padding:24px 16px;color:var(--text-muted);font-size:12px">
             Los items aparecer&aacute;n aqu&iacute; conforme el agente los identifique durante la conversaci&oacute;n.
           </div>
         </div>
 
         <!-- Resumen cotización -->
-        <div id="scResumenCotizacion" style="padding:12px 16px;border-top:1px solid var(--border-light);display:none">
-          <div style="background:var(--surface);border-radius:var(--radius);padding:14px">
-            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px">Resumen de cotizaci&oacute;n</div>
-            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light)">
-              <span style="font-size:13px;color:var(--text-muted)">Costo total</span>
-              <span style="font-size:13px;font-weight:600;color:var(--text)" id="scResSubtotal">$0.00</span>
+        <div id="scResumenCotizacion" style="padding:0;display:none">
+          <div style="background:#f0fdf4;border-top:2px solid #14B8A6;padding:16px">
+            <div style="font-size:11px;font-weight:700;color:#166534;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">Resumen Financiero</div>
+            <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #bbf7d0">
+              <span style="font-size:13px;color:#334155">Costo total</span>
+              <span style="font-size:13px;font-weight:600;color:#334155" id="scResSubtotal">$0.00</span>
             </div>
-            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light)">
-              <span style="font-size:13px;color:var(--text-muted)">Utilidad</span>
-              <span style="font-size:13px;font-weight:600;color:#166534" id="scResUtilidad">$0.00</span>
+            <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #bbf7d0">
+              <span style="font-size:13px;color:#334155">Utilidad</span>
+              <span style="font-size:13px;font-weight:700;color:#166534" id="scResUtilidad">$0.00</span>
             </div>
-            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light);align-items:center">
-              <span style="font-size:13px;color:var(--text-muted)">Margen prom. ponderado</span>
+            <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #bbf7d0">
+              <span style="font-size:13px;color:#334155">Margen prom. ponderado</span>
               <span style="font-size:13px;font-weight:700;color:#166534" id="scResMargenProm">0%</span>
             </div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0;margin-top:4px">
-              <span style="font-size:14px;font-weight:700;color:var(--text)">Precio de venta</span>
-              <span style="font-size:14px;font-weight:700;color:var(--teal)" id="scResTotal">$0.00</span>
+            <div style="display:flex;justify-content:space-between;padding:10px 0 4px;border-top:2px solid #86efac;margin-top:6px">
+              <span style="font-size:16px;font-weight:800;color:#0C447C">PRECIO DE VENTA</span>
+              <span style="font-size:18px;font-weight:800;color:#0C447C" id="scResTotal">$0.00</span>
             </div>
             <input type="hidden" id="scResMargen" value="25">
-            <button id="scBtnFinalizar" onclick="scFinalizarCotizacion()" style="width:100%;margin-top:10px;padding:12px;background:var(--teal);color:white;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:none">
-              &#10004; Finalizar y enviar resumen por correo
-            </button>
-          </div>
-        </div>
-
-        <!-- Panel para ingresar precios (Iriana / especialista) -->
-        <div id="scPreciosPanel" style="padding:12px 16px;border-top:1px solid var(--border-light);display:none">
-          <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:var(--radius);padding:14px">
-            <div style="font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">&#9888; Items pendientes de precio</div>
-            <div id="scPreciosPendientes"></div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="scBtnFinalizar" onclick="scFinalizarCotizacion()" style="flex:1;padding:12px;background:#0C447C;color:white;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:none">
+                &#9993; Finalizar y enviar por correo
+              </button>
+              <button id="scBtnDescargarPDF" onclick="scDescargarPDF()" style="padding:12px 16px;background:#334155;color:white;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:none;white-space:nowrap">
+                &#128196; PDF
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -5211,76 +5208,80 @@ function scRenderItems(){
   if(countEl) countEl.textContent=scItemsActuales.length;
 
   if(scItemsActuales.length===0){
-    cont.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px">Los items aparecer\u00e1n aqu\u00ed conforme avance la conversaci\u00f3n con el agente cotizador.</div>';
+    cont.innerHTML='<div style="text-align:center;padding:24px 16px;color:var(--text-muted);font-size:12px">Los items aparecer\u00e1n aqu\u00ed conforme avance la conversaci\u00f3n con el agente cotizador.</div>';
     var sumEl=document.getElementById('scResumenCotizacion');
     if(sumEl) sumEl.style.display='none';
     return;
   }
 
-  var html='';
-  var subtotal=0;
-  var totalVenta=0;
-  var totalUtilidad=0;
+  var subtotal=0;var totalVenta=0;var totalUtilidad=0;
+  var html='<table style="width:100%;border-collapse:collapse;font-size:12px">';
+  html+='<thead><tr style="background:#f1f5f9">';
+  html+='<th style="text-align:left;padding:8px 10px;color:#0C447C;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #14B8A6">Descripci\u00f3n</th>';
+  html+='<th style="text-align:center;padding:8px 4px;color:#0C447C;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #14B8A6;width:40px">Cant.</th>';
+  html+='<th style="text-align:center;padding:8px 4px;color:#0C447C;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #14B8A6;width:36px">Und.</th>';
+  html+='<th style="text-align:right;padding:8px 6px;color:#0C447C;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #14B8A6;width:72px">P.Unit.</th>';
+  html+='<th style="text-align:right;padding:8px 6px;color:#0C447C;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #14B8A6;width:68px">Costo</th>';
+  html+='<th style="text-align:center;padding:8px 4px;color:#0C447C;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #14B8A6;width:54px">% Util.</th>';
+  html+='<th style="text-align:right;padding:8px 6px;color:#0C447C;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #14B8A6;width:78px">P.Venta</th>';
+  html+='</tr></thead><tbody>';
+
   scItemsActuales.forEach(function(it,idx){
-    var precioStatus='';
-    var precioDisplay='';
     var needsInput=false;
+    var precioCell='';
 
     if(it.precioUnitario>0&&it.precioVigente&&it.diasVigencia<=30){
-      precioStatus='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.vigente+'">Vigente</span>';
-      precioDisplay=scFormatMonto(it.precioUnitario);
+      precioCell=scFormatMonto(it.precioUnitario);
     } else if(it.precioUnitario>0&&it.diasVigencia>30){
-      precioStatus='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.referencia+'">Ref. '+(it.diasVigencia===999?'':it.diasVigencia+'d')+'</span>';
-      precioDisplay=scFormatMonto(it.precioUnitario)+' <span style="font-size:10px;color:var(--text-muted)">(ref)</span>';
+      precioCell='<span style="color:#b45309">'+scFormatMonto(it.precioUnitario)+'</span>';
       needsInput=true;
     } else if(it.precioReferencia>0){
-      precioStatus='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.referencia+'">Ref.</span>';
-      precioDisplay=scFormatMonto(it.precioReferencia)+' <span style="font-size:10px;color:var(--text-muted)">(ref)</span>';
+      precioCell='<span style="color:#b45309">'+scFormatMonto(it.precioReferencia)+'</span>';
       needsInput=true;
     } else {
-      precioStatus='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.sinPrecio+'">Sin precio</span>';
-      precioDisplay='—';
+      precioCell='<span style="color:#dc2626;font-weight:600">\u2014</span>';
       needsInput=true;
     }
 
     var lineTotal=(it.precioUnitario>0)?(it.precioUnitario*it.cantidad):0;
     subtotal+=lineTotal;
-
     var itemMargen=it.margenPct!=null?it.margenPct:scMargenGlobal;
     var lineVenta=(it.precioUnitario>0&&itemMargen<100)?(lineTotal/(1-itemMargen/100)):lineTotal;
-    totalVenta+=lineVenta;
-    totalUtilidad+=(lineVenta-lineTotal);
+    totalVenta+=lineVenta;totalUtilidad+=(lineVenta-lineTotal);
 
-    html+='<div style="padding:10px 0;border-bottom:1px solid var(--border-light)">';
-    html+='<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px">';
-    html+='<div style="flex:1;font-size:12px;color:var(--text);font-weight:500">'+it.descripcion+'</div>';
-    html+=precioStatus;
-    html+='</div>';
-    html+='<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted)">';
-    html+='<span>'+it.cantidad+' '+it.unidad+(it.proveedor?' \u00b7 '+it.proveedor:'')+'</span>';
-    html+='<span style="font-weight:600;color:var(--text)">'+precioDisplay+'</span>';
-    html+='</div>';
-
-    if(!needsInput&&it.precioUnitario>0){
-      html+='<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px">';
-      html+='<span style="color:var(--text-muted)">% Utilidad:</span>';
-      html+='<input type="number" id="scMargenInput_'+idx+'" value="'+itemMargen+'" min="0" max="99" step="1" style="width:48px;padding:3px 5px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:11px;font-family:inherit;text-align:right" onchange="scActualizarMargenItem('+idx+',this.value)">';
-      html+='<span style="color:var(--text-muted)">%</span>';
-      if(lineTotal>0){
-        html+='<span style="margin-left:auto;color:#166534;font-weight:600">Venta: '+scFormatMonto(lineVenta)+'</span>';
-      }
-      html+='</div>';
-    }
+    var bg=idx%2===0?'transparent':'rgba(241,245,249,0.5)';
+    html+='<tr style="background:'+bg+';border-bottom:1px solid #f1f5f9">';
+    html+='<td style="padding:7px 10px;color:var(--text);font-weight:500;line-height:1.3">';
+    html+=it.descripcion;
+    if(it.proveedor) html+='<div style="font-size:10px;color:var(--text-muted);font-weight:400;margin-top:1px">'+it.proveedor+'</div>';
+    html+='</td>';
+    html+='<td style="padding:7px 4px;text-align:center;color:var(--text)">'+it.cantidad+'</td>';
+    html+='<td style="padding:7px 4px;text-align:center;color:var(--text-muted);font-size:11px">'+it.unidad+'</td>';
 
     if(needsInput){
-      html+='<div style="display:flex;align-items:center;gap:6px;margin-top:6px" id="scPrecioRow_'+idx+'">';
-      html+='<input type="number" id="scPrecioInput_'+idx+'" placeholder="Precio unitario" step="0.01" min="0" style="flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-family:inherit"'+(it.precioReferencia>0?' value="'+it.precioReferencia+'"':'')+'>';
-      html+='<button onclick="scRegistrarPrecio('+idx+')" style="padding:6px 12px;background:var(--teal);color:white;border:none;border-radius:var(--radius-sm);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">Registrar</button>';
-      html+='</div>';
+      html+='<td style="padding:4px 2px;text-align:right" id="scPrecioRow_'+idx+'">';
+      html+='<input type="number" id="scPrecioInput_'+idx+'" step="0.01" min="0" style="width:58px;padding:4px 4px;border:1px solid #e2e8f0;border-radius:4px;font-size:11px;font-family:inherit;text-align:right;background:#fffbeb"'+(it.precioReferencia>0?' value="'+it.precioReferencia+'"':(it.precioUnitario>0?' value="'+it.precioUnitario+'"':''))+'>';
+      html+='<button onclick="scRegistrarPrecio('+idx+')" style="display:block;width:100%;margin-top:2px;padding:2px 4px;background:#14B8A6;color:white;border:none;border-radius:3px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit">\u2713</button>';
+      html+='</td>';
+      html+='<td style="padding:7px 4px;text-align:right;color:var(--text-muted)">\u2014</td>';
+      html+='<td style="padding:7px 4px;text-align:center;color:var(--text-muted)">\u2014</td>';
+      html+='<td style="padding:7px 6px;text-align:right;color:var(--text-muted)">\u2014</td>';
+    } else {
+      html+='<td style="padding:7px 6px;text-align:right;color:var(--text);font-weight:500">'+precioCell+'</td>';
+      html+='<td style="padding:7px 6px;text-align:right;color:var(--text)">'+scFormatMonto(lineTotal)+'</td>';
+      html+='<td style="padding:4px 2px;text-align:center"><input type="number" id="scMargenInput_'+idx+'" value="'+itemMargen+'" min="0" max="99" step="1" style="width:40px;padding:3px 2px;border:1px solid #e2e8f0;border-radius:4px;font-size:11px;font-family:inherit;text-align:center;background:#f0fdf4;color:#166534;font-weight:600" onchange="scActualizarMargenItem('+idx+',this.value)"></td>';
+      html+='<td style="padding:7px 6px;text-align:right;color:#166534;font-weight:700">'+scFormatMonto(lineVenta)+'</td>';
     }
-
-    html+='</div>';
+    html+='</tr>';
   });
+
+  html+='</tbody>';
+  html+='<tfoot><tr style="border-top:2px solid #e2e8f0;background:#f8fafc">';
+  html+='<td colspan="4" style="padding:8px 10px;text-align:right;font-weight:700;color:#0C447C;font-size:11px;text-transform:uppercase">Totales:</td>';
+  html+='<td style="padding:8px 6px;text-align:right;font-weight:700;color:#0C447C">'+scFormatMonto(subtotal)+'</td>';
+  html+='<td style="padding:8px 4px;text-align:center"></td>';
+  html+='<td style="padding:8px 6px;text-align:right;font-weight:700;color:#166534;font-size:13px">'+scFormatMonto(totalVenta)+'</td>';
+  html+='</tr></tfoot></table>';
 
   cont.innerHTML=html;
 
@@ -5296,13 +5297,13 @@ function scRenderItems(){
   var margenInput=document.getElementById('scResMargen');
   if(margenInput) margenInput.value=margenPromPonderado.toFixed(1);
 
+  var todosConPrecio=scItemsActuales.every(function(it){return it.precioUnitario>0&&it.precioVigente&&it.diasVigencia<=30;});
+  var estado=scSolicitudActual?scSolicitudActual.estado:'';
+  var mostrar=todosConPrecio&&estado!=='Completada'&&estado!=='Archivada';
   var finBtn=document.getElementById('scBtnFinalizar');
-  if(finBtn){
-    var todosConPrecio=scItemsActuales.every(function(it){return it.precioUnitario>0&&it.precioVigente&&it.diasVigencia<=30;});
-    var estado=scSolicitudActual?scSolicitudActual.estado:'';
-    finBtn.style.display=(todosConPrecio&&estado!=='Completada'&&estado!=='Archivada')?'':'none';
-    finBtn.disabled=!todosConPrecio;
-  }
+  if(finBtn){finBtn.style.display=mostrar?'':'none';finBtn.disabled=!todosConPrecio;}
+  var pdfBtn=document.getElementById('scBtnDescargarPDF');
+  if(pdfBtn) pdfBtn.style.display=(todosConPrecio)?'':'none';
 }
 
 /* ========== 13. REGISTRAR PRECIO ========== */
@@ -5340,79 +5341,159 @@ function scRegistrarPrecio(itemIndex){
 
 /* ========== 14. FINALIZAR COTIZACION ========== */
 
+function scGenerarResumenHTML(data){
+  var now=new Date();
+  var fechaStr=now.getDate()+'/'+(now.getMonth()+1)+'/'+now.getFullYear();
+  var numCot=data.numero||('COT-'+now.getFullYear()+(''+(now.getMonth()+1)).padStart(2,'0')+(''+ now.getDate()).padStart(2,'0')+'-'+(''+ now.getHours()).padStart(2,'0')+(''+ now.getMinutes()).padStart(2,'0')+(''+ now.getSeconds()).padStart(2,'0'));
+
+  var rowsHtml='';
+  var rowIdx=0;
+  data.items.forEach(function(it){
+    var bg=rowIdx%2===0?'#ffffff':'#fafbfc';
+    rowsHtml+='<tr style="background:'+bg+';border-bottom:1px solid #f1f5f9">';
+    rowsHtml+='<td style="padding:8px 10px;font-size:12px">'+it.descripcion+'</td>';
+    rowsHtml+='<td style="padding:8px 6px;text-align:center;font-size:12px">'+it.cantidad+'</td>';
+    rowsHtml+='<td style="padding:8px 6px;text-align:center;font-size:12px">'+it.unidad+'</td>';
+    rowsHtml+='<td style="padding:8px 6px;text-align:right;font-size:12px">'+scFormatMonto(it.precioUnitario)+'</td>';
+    rowsHtml+='<td style="padding:8px 6px;text-align:right;font-size:12px">'+scFormatMonto(it.costoLinea)+'</td>';
+    rowsHtml+='<td style="padding:8px 6px;text-align:center;font-size:12px;color:#166534;font-weight:600">'+it.margenPct+'%</td>';
+    rowsHtml+='<td style="padding:8px 6px;text-align:right;font-size:12px;font-weight:600;color:#166534">'+scFormatMonto(it.precioVenta)+'</td>';
+    rowsHtml+='</tr>';
+    rowIdx++;
+  });
+
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Cotizacion '+numCot+' - Ingecord</title></head>'
+  +'<body style="margin:0;padding:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">'
+  +'<div style="max-width:720px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">'
+  +'<div style="background:#0C447C;padding:24px 32px;text-align:center">'
+  +'<h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:0.5px">INGECORD</h1>'
+  +'<p style="margin:4px 0 0;color:#94c4f0;font-size:12px;letter-spacing:1px">INGENIERIA &amp; CONSULTORIA RD</p></div>'
+  +'<div style="background:#f0f7ff;padding:16px 32px;border-bottom:2px solid #14B8A6">'
+  +'<table style="width:100%;border-collapse:collapse"><tr>'
+  +'<td style="font-size:18px;font-weight:700;color:#0C447C">Resumen de Cotizaci\u00f3n</td>'
+  +'<td style="text-align:right;font-size:14px;color:#64748b">'+numCot+'</td></tr>'
+  +'<tr><td style="font-size:12px;color:#64748b;padding-top:2px">Fecha: '+fechaStr+'</td>'
+  +'<td style="text-align:right;font-size:12px;color:#64748b;padding-top:2px">Finalizado por: '+(data.finalizadoPor||'-')+'</td></tr></table></div>'
+  +'<div style="padding:24px 32px 0">'
+  +'<h2 style="margin:0 0 12px;font-size:14px;color:#0C447C;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid #e2e8f0;padding-bottom:8px">Datos del Cliente</h2>'
+  +'<table style="width:100%;border-collapse:collapse;font-size:14px">'
+  +'<tr><td style="padding:4px 0;color:#64748b;width:160px">Cliente:</td><td style="padding:4px 0;font-weight:600">'+(data.cliente||'-')+'</td></tr>'
+  +'<tr><td style="padding:4px 0;color:#64748b">Ubicaci\u00f3n:</td><td style="padding:4px 0">'+(data.ubicacion||'-')+'</td></tr>'
+  +'<tr><td style="padding:4px 0;color:#64748b">Tipo de trabajo:</td><td style="padding:4px 0">'+(data.tipoTrabajo||'-')+'</td></tr>'
+  +(data.zona&&data.zona!=='Ciudad'?'<tr><td style="padding:4px 0;color:#64748b">Zona:</td><td style="padding:4px 0">'+data.zona+(data.distanciaKm?' (~'+data.distanciaKm+' km)':'')+'</td></tr>':'')
+  +'</table></div>'
+  +'<div style="padding:20px 32px 0">'
+  +'<h2 style="margin:0 0 12px;font-size:14px;color:#0C447C;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid #e2e8f0;padding-bottom:8px">Descripci\u00f3n del Trabajo</h2>'
+  +'<p style="margin:0;font-size:14px;line-height:1.6;color:#334155">'+(data.descripcion||'-')+'</p></div>'
+  +'<div style="padding:20px 32px 0">'
+  +'<h2 style="margin:0 0 12px;font-size:14px;color:#0C447C;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid #e2e8f0;padding-bottom:8px">Detalle de Materiales e Insumos</h2>'
+  +'<table style="width:100%;border-collapse:collapse;font-size:12px">'
+  +'<thead><tr style="background:#f1f5f9">'
+  +'<th style="text-align:left;padding:10px;color:#0C447C;font-weight:600;border-bottom:2px solid #14B8A6">Descripci\u00f3n</th>'
+  +'<th style="text-align:center;padding:10px 6px;color:#0C447C;font-weight:600;border-bottom:2px solid #14B8A6;width:45px">Cant.</th>'
+  +'<th style="text-align:center;padding:10px 6px;color:#0C447C;font-weight:600;border-bottom:2px solid #14B8A6;width:40px">Und.</th>'
+  +'<th style="text-align:right;padding:10px 6px;color:#0C447C;font-weight:600;border-bottom:2px solid #14B8A6;width:70px">P. Unit.</th>'
+  +'<th style="text-align:right;padding:10px 6px;color:#0C447C;font-weight:600;border-bottom:2px solid #14B8A6;width:70px">Costo</th>'
+  +'<th style="text-align:center;padding:10px 6px;color:#0C447C;font-weight:600;border-bottom:2px solid #14B8A6;width:45px">% Util.</th>'
+  +'<th style="text-align:right;padding:10px 6px;color:#0C447C;font-weight:600;border-bottom:2px solid #14B8A6;width:80px">P. Venta</th>'
+  +'</tr></thead><tbody>'+rowsHtml+'</tbody>'
+  +'<tfoot><tr style="border-top:2px solid #e2e8f0">'
+  +'<td colspan="4" style="padding:10px;text-align:right;font-weight:600;color:#0C447C">TOTALES:</td>'
+  +'<td style="padding:10px 6px;text-align:right;font-weight:700;color:#0C447C">'+scFormatMonto(data.costoTotal)+'</td>'
+  +'<td style="padding:10px 6px;text-align:center"></td>'
+  +'<td style="padding:10px 6px;text-align:right;font-weight:700;color:#166534">'+scFormatMonto(data.ventaTotal)+'</td>'
+  +'</tr></tfoot></table></div>'
+  +'<div style="padding:20px 32px 0">'
+  +'<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:20px">'
+  +'<h2 style="margin:0 0 16px;font-size:14px;color:#166534;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid #86efac;padding-bottom:8px">Resumen Financiero</h2>'
+  +'<table style="width:100%;border-collapse:collapse;font-size:14px">'
+  +'<tr><td style="padding:5px 0;color:#334155">Costo total:</td><td style="padding:5px 0;text-align:right;width:120px;font-weight:600">'+scFormatMonto(data.costoTotal)+'</td></tr>'
+  +'<tr><td style="padding:5px 0;color:#334155">Utilidad total:</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#166534">'+scFormatMonto(data.utilidadTotal)+'</td></tr>'
+  +'<tr><td style="padding:5px 0;color:#334155">Margen promedio ponderado:</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#166534;font-size:16px">'+data.margenPromedio.toFixed(1)+'%</td></tr>'
+  +'<tr style="border-top:2px solid #86efac"><td style="padding:12px 0 4px;font-weight:800;color:#0C447C;font-size:16px">PRECIO DE VENTA:</td>'
+  +'<td style="padding:12px 0 4px;text-align:right;font-weight:800;color:#0C447C;font-size:22px">'+scFormatMonto(data.ventaTotal)+'</td></tr>'
+  +'</table></div></div>'
+  +'<div style="padding:24px 32px;margin-top:24px;background:#f8fafc;border-top:1px solid #e2e8f0">'
+  +'<p style="margin:0 0 4px;font-size:12px;color:#94a3b8;text-align:center">Generado por el Sistema de Cotizaciones Inteligente de Ingecord.</p>'
+  +'<p style="margin:0 0 12px;font-size:12px;color:#94a3b8;text-align:center">Los precios tienen vigencia de 30 d\u00edas a partir de la fecha de este documento.</p>'
+  +'<div style="text-align:center;padding-top:8px;border-top:1px solid #e2e8f0">'
+  +'<p style="margin:0;font-size:11px;color:#cbd5e1">Ingecord - Ingenier\u00eda y Consultor\u00eda RD - Panam\u00e1</p></div></div></div></body></html>';
+}
+
+function scDescargarPDF(){
+  if(!scSolicitudActual||scItemsActuales.length===0) return;
+  var data=scPrepararDatosFinales();
+  var htmlDoc=scGenerarResumenHTML(data);
+  var w=window.open('','_blank','width=800,height=900');
+  w.document.write(htmlDoc);
+  w.document.close();
+  setTimeout(function(){w.print();},500);
+}
+
+function scPrepararDatosFinales(){
+  var costoTotal=0;var ventaTotal=0;
+  var itemsConMargen=scItemsActuales.map(function(it){
+    var lineCosto=it.precioUnitario*it.cantidad;
+    var pct=it.margenPct!=null?it.margenPct:scMargenGlobal;
+    var lineVenta=(pct<100)?(lineCosto/(1-pct/100)):lineCosto;
+    costoTotal+=lineCosto;ventaTotal+=lineVenta;
+    return {descripcion:it.descripcion,cantidad:it.cantidad,unidad:it.unidad,
+      precioUnitario:it.precioUnitario,costoLinea:Math.round(lineCosto*100)/100,
+      margenPct:pct,precioVenta:Math.round(lineVenta*100)/100,proveedor:it.proveedor||''};
+  });
+  var utilidadTotal=ventaTotal-costoTotal;
+  var margenPromedio=(ventaTotal>0)?((utilidadTotal/ventaTotal)*100):0;
+  return {
+    items:itemsConMargen,numero:scSolicitudActual.numero||'',
+    costoTotal:Math.round(costoTotal*100)/100,ventaTotal:Math.round(ventaTotal*100)/100,
+    utilidadTotal:Math.round(utilidadTotal*100)/100,margenPromedio:margenPromedio,
+    cliente:scSolicitudActual.cliente||'',descripcion:scSolicitudActual.descripcion||'',
+    ubicacion:scSolicitudActual.ubicacion||'',tipoTrabajo:scSolicitudActual.tipoTrabajo||'',
+    zona:scSolicitudActual.zona||'',distanciaKm:scSolicitudActual.distanciaKm||0,
+    finalizadoPor:session.nombre||''
+  };
+}
+
 function scFinalizarCotizacion(){
   if(!scSolicitudActual) return;
-
   var todosConPrecio=scItemsActuales.every(function(it){return it.precioUnitario>0&&it.precioVigente&&it.diasVigencia<=30;});
   if(!todosConPrecio){
     alert('Todos los items deben tener un precio vigente antes de finalizar.');
     return;
   }
-
-  var costoTotal=0;
-  var ventaTotal=0;
-  var itemsConMargen=scItemsActuales.map(function(it){
-    var lineCosto=it.precioUnitario*it.cantidad;
-    var pct=it.margenPct!=null?it.margenPct:scMargenGlobal;
-    var lineVenta=(pct<100)?(lineCosto/(1-pct/100)):lineCosto;
-    costoTotal+=lineCosto;
-    ventaTotal+=lineVenta;
-    return {
-      descripcion:it.descripcion,
-      cantidad:it.cantidad,
-      unidad:it.unidad,
-      precioUnitario:it.precioUnitario,
-      costoLinea:Math.round(lineCosto*100)/100,
-      margenPct:pct,
-      precioVenta:Math.round(lineVenta*100)/100,
-      proveedor:it.proveedor||''
-    };
-  });
-  var utilidadTotal=ventaTotal-costoTotal;
-  var margenPromedio=(ventaTotal>0)?((utilidadTotal/ventaTotal)*100):0;
+  var data=scPrepararDatosFinales();
+  var htmlResumen=scGenerarResumenHTML(data);
 
   var btn=document.getElementById('scBtnFinalizar');
   if(btn){btn.disabled=true;btn.textContent='Finalizando...';}
 
-  var historialArr=scChatHistory.map(function(m){
-    return (m.rol==='user'?'Usuario':'Agente')+': '+m.texto;
-  }).join('\n\n');
-
   scPost({
     accion:'finalizarSolicitud',
     solicitudId:scSolicitudActual.id,
-    items:itemsConMargen,
-    costoTotal:Math.round(costoTotal*100)/100,
-    ventaTotal:Math.round(ventaTotal*100)/100,
-    utilidadTotal:Math.round(utilidadTotal*100)/100,
-    margenPromedio:Math.round(margenPromedio*10)/10,
-    cliente:scSolicitudActual.cliente||'',
-    descripcion:scSolicitudActual.descripcion||'',
-    ubicacion:scSolicitudActual.ubicacion||'',
-    tipoTrabajo:scSolicitudActual.tipoTrabajo||'',
-    zona:scSolicitudActual.zona||'',
-    distanciaKm:scSolicitudActual.distanciaKm||0,
-    tecnicosRequeridos:scSolicitudActual.tecnicosRequeridos||0,
-    diasEstimados:scSolicitudActual.diasEstimados||0,
-    historialTexto:historialArr,
-    finalizadoPor:session.nombre
+    htmlResumen:htmlResumen,
+    costoTotal:data.costoTotal,
+    ventaTotal:data.ventaTotal,
+    utilidadTotal:data.utilidadTotal,
+    margenPromedio:Math.round(data.margenPromedio*10)/10,
+    cliente:data.cliente,
+    descripcion:data.descripcion,
+    finalizadoPor:data.finalizadoPor
   }).then(function(resp){
     if(btn){btn.textContent='Finalizar y enviar resumen por correo';btn.disabled=false;}
     scSolicitudActual.estado='Completada';
     var badgeEl=document.getElementById('scDetEstadoBadge');
     if(badgeEl){
       badgeEl.textContent='Completada';
-      badgeEl.style.cssText='font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;'+SC_STATUS.Completada;
+      badgeEl.style.cssText='font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;'+scBadge('Completada');
     }
     var chatInputArea=document.getElementById('scChatInputDiv');
     if(chatInputArea) chatInputArea.style.display='none';
-
     scAgregarBurbuja('agent','Cotizacion finalizada.\n\n'+
-      '- Costo total: **'+scFormatMonto(costoTotal)+'**\n'+
-      '- Utilidad: **'+scFormatMonto(utilidadTotal)+'**\n'+
-      '- Margen promedio ponderado: **'+margenPromedio.toFixed(1)+'%**\n'+
-      '- Precio de venta: **'+scFormatMonto(ventaTotal)+'**\n\n'+
-      'Se ha enviado un resumen por correo al Coordinador de Operaciones con copia a Gerencia General.');
+      '- Costo total: '+scFormatMonto(data.costoTotal)+'\n'+
+      '- Utilidad: '+scFormatMonto(data.utilidadTotal)+'\n'+
+      '- Margen promedio ponderado: '+data.margenPromedio.toFixed(1)+'%\n'+
+      '- Precio de venta: '+scFormatMonto(data.ventaTotal)+'\n\n'+
+      'Se ha enviado el resumen por correo. Puedes descargar el PDF desde el boton en el panel de items.');
     scScrollChatAbajo();
     scRenderItems();
   }).catch(function(){
