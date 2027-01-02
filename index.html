@@ -4882,9 +4882,14 @@ function scCrearSolicitud(){
     creadoPor:session.nombre
   };
 
+  var datosFormulario={
+    cliente:payload.cliente,ubicacion:payload.ubicacion,
+    tipoTrabajo:payload.tipoTrabajo,descripcion:payload.descripcion,
+    zona:payload.zona,distanciaKm:payload.distanciaKm
+  };
   scPost(payload).then(function(resp){
     if(resp.id){
-      scVerDetalle(resp.id);
+      scVerDetalle(resp.id,datosFormulario);
     } else {
       alert('Error al crear la solicitud.');
       if(btn){btn.disabled=false;btn.textContent='Crear solicitud e iniciar conversaci\u00f3n';}
@@ -4897,10 +4902,11 @@ function scCrearSolicitud(){
 
 /* ========== 9. VER DETALLE ========== */
 
-function scVerDetalle(id){
+function scVerDetalle(id,datosFormulario){
   scChatHistory=[];
   scItemsActuales=[];
   scSolicitudActual=null;
+  var df=datosFormulario||{};
 
   showOnly('screenDetalleCot');
 
@@ -4930,17 +4936,17 @@ function scVerDetalle(id){
     scSolicitudActual={
       id:sol.id||sol.key||id,
       numero:sol.numero||sol.Title||'',
-      cliente:sol.cliente||'',
-      ubicacion:sol.ubicacion||sol.contacto||'',
-      tipoTrabajo:sol.tipoTrabajo||sol.tipo_trabajo||notasParsed.tipoTrabajo||'',
-      descripcion:sol.descripcion||'',
+      cliente:sol.cliente||df.cliente||'',
+      ubicacion:sol.ubicacion||sol.contacto||df.ubicacion||'',
+      tipoTrabajo:sol.tipoTrabajo||sol.tipo_trabajo||notasParsed.tipoTrabajo||df.tipoTrabajo||'',
+      descripcion:sol.descripcion||df.descripcion||'',
       estado:sol.estado||'Nueva',
       fechaCreacion:sol.fechaCreacion||sol.fecha_creacion||'',
       numeroCotizacion:sol.numero_cotizacion||sol.numeroCotizacion||'',
       pipelineId:sol.pipeline_id||sol.pipelineId||'',
       margen:parseFloat(sol.margen||sol.margen_porcentaje||scMargenGlobal),
-      zona:sol.zona||notasParsed.zona||'Ciudad',
-      distanciaKm:parseFloat(sol.distanciaKm||sol.distancia_km||notasParsed.distanciaKm||0),
+      zona:sol.zona||notasParsed.zona||df.zona||'Ciudad',
+      distanciaKm:parseFloat(sol.distanciaKm||sol.distancia_km||notasParsed.distanciaKm||df.distanciaKm||0),
       tecnicosRequeridos:parseInt(sol.tecnicosRequeridos||sol.tecnicos_requeridos||notasParsed.tecnicosRequeridos||0),
       diasEstimados:parseInt(sol.diasEstimados||sol.dias_estimados||notasParsed.diasEstimados||0),
       htmlResumen:sol.html_resumen||sol.htmlResumen||''
