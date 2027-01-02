@@ -5061,13 +5061,19 @@ function scEnviarMensaje(){
     if(sendBtn){sendBtn.disabled=false;sendBtn.textContent='Enviar';}
 
     var respTexto=resp.mensaje||resp.text||resp.respuesta||'';
+    var itemsExtraidos=scExtraerItems(respTexto);
+    if(itemsExtraidos.length>0){
+      respTexto=respTexto.replace(/\[ITEMS_START\][\s\S]*?\[ITEMS_END\]/,'').trim();
+    }
     if(respTexto){
       scChatHistory.push({rol:'agent',texto:respTexto});
       scAgregarBurbuja('agent',respTexto);
     }
 
-    if(resp.items&&resp.items.length>0){
-      scItemsActuales=resp.items.map(function(it){
+    var itemsArr=(resp.items&&resp.items.length>0)?resp.items:null;
+    if(!itemsArr&&itemsExtraidos.length>0) itemsArr=itemsExtraidos;
+    if(itemsArr&&itemsArr.length>0){
+      scItemsActuales=itemsArr.map(function(it){
         return {
           descripcion:it.descripcion||'',
           cantidad:parseFloat(it.cantidad||1),
@@ -5082,6 +5088,11 @@ function scEnviarMensaje(){
         };
       });
       scRenderItems();
+      var panel=document.getElementById('scItemsPanel');
+      if(panel) panel.style.display='';
+      var icon=document.getElementById('scItemsToggleIcon');
+      if(icon) icon.innerHTML='&#9650;';
+      scAgregarBurbuja('agent','He cargado '+scItemsActuales.length+' items en el panel de la derecha. Ingresa el precio unitario de cada item y el % de utilidad que deseas aplicar.');
     }
 
     if(resp.estado&&scSolicitudActual){
@@ -5690,6 +5701,36 @@ function scToggleItems(){
     panel.style.display='none';
     if(icon) icon.innerHTML='&#9654;';
   }
+}
+
+/* ========== 22b. EXTRAER ITEMS DEL TEXTO DEL AGENTE ========== */
+
+function scExtraerItems(texto){
+  if(!texto) return [];
+  var m=texto.match(/\[ITEMS_START\]([\s\S]*?)\[ITEMS_END\]/);
+  if(!m) return [];
+  var lineas=m[1].trim().split('\n');
+  var items=[];
+  lineas.forEach(function(l){
+    l=l.trim();
+    if(!l) return;
+    var partes=l.split('|');
+    if(partes.length>=3){
+      items.push({
+        cantidad:parseFloat(partes[0])||1,
+        unidad:partes[1].trim()||'und',
+        descripcion:partes.slice(2).join('|').trim(),
+        precioUnitario:0,
+        precioVigente:false,
+        diasVigencia:999,
+        precioReferencia:0,
+        proveedor:'',
+        catalogoId:'',
+        margenPct:null
+      });
+    }
+  });
+  return items;
 }
 
 /* ========== 23. RECALCULAR TOTAL ========== */
