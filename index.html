@@ -4583,7 +4583,7 @@ function renderModuloOTs(){
    Prefix: sc
    ============================================ */
 
-var WEBHOOK_SOLCOT='https://hook.us2.make.com/PLACEHOLDER_SOLCOT';
+var WEBHOOK_SOLCOT='https://hook.us2.make.com/kyg3bfyfjwze6gnsq06ldbkcb2ptsdnj';
 
 var scCache=[];
 var scCatalogoCache=[];
@@ -4612,6 +4612,9 @@ var SC_PRECIO_BADGE={
 };
 
 function scPost(body){
+  body.usuario=session.nombre||'';
+  body.rol=session.rol||'';
+  body.timestamp=new Date().toISOString();
   return fetch(WEBHOOK_SOLCOT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});
 }
 
