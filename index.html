@@ -4349,11 +4349,11 @@ function renderModuloOTs(){
       <div class="solp-form-row">
         <div class="solp-form-group">
           <label class="solp-form-label">Cliente <span class="req">*</span></label>
-          <select class="solp-form-select" id="scFormCliente"><option value="">Seleccionar cliente...</option></select>
+          <select class="solp-form-select" id="scFormCliente" onchange="scCargarSucursales()"><option value="">Seleccionar cliente...</option></select>
         </div>
         <div class="solp-form-group">
           <label class="solp-form-label">Sucursal / Ubicaci&oacute;n</label>
-          <input type="text" class="solp-form-input" id="scFormUbicacion" placeholder="Ej: Edificio 205, Piso 3 — Ciudad del Saber">
+          <select class="solp-form-select" id="scFormSucursal"><option value="">Seleccione primero un cliente</option></select>
         </div>
       </div>
       <div class="solp-form-row">
@@ -4791,7 +4791,7 @@ function scSwitchTab(tab,btn){
 
 function scAbrirNueva(){
   var fd=document.getElementById('scFormDescripcion');if(fd)fd.value='';
-  var fu=document.getElementById('scFormUbicacion');if(fu)fu.value='';
+  var fu=document.getElementById('scFormSucursal');if(fu)fu.innerHTML='<option value="">Seleccione primero un cliente</option>';
   var fp=document.getElementById('scFormPrioridad');if(fp)fp.value='Normal';
   var ft=document.getElementById('scFormTipo');if(ft)ft.value='';
   var fo=document.getElementById('scFormOT');if(fo)fo.innerHTML='<option value="">Sin OT asociada</option>';
@@ -4806,8 +4806,10 @@ function scAbrirNueva(){
     showOnly('screenFormCot');
     return;
   }
-  scPost({accion:'clientes'}).then(function(data){
-    scClientesCache=(data.value||data.items||[]).map(function(x){return {id:x.id,nombre:(x.fields&&x.fields.Title)||x.nombre||x.Title||''};});
+  fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_CLIENTES'})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    scClientesCache=data.map(function(c){var f=c.fields||c;return {id:f.id||f.ID||'',nombre:f.Title||''};});
     var sel=document.getElementById('scFormCliente');
     if(sel){
       sel.innerHTML='<option value="">Seleccionar cliente...</option>'+scClientesCache.map(function(c){return '<option value="'+c.id+'">'+c.nombre+'</option>';}).join('');
@@ -4816,6 +4818,28 @@ function scAbrirNueva(){
   }).catch(function(){
     showOnly('screenFormCot');
   });
+}
+
+function scCargarSucursales(){
+  var clienteId=document.getElementById('scFormCliente').value;
+  var sel=document.getElementById('scFormSucursal');
+  if(!clienteId){sel.innerHTML='<option value="">Seleccione primero un cliente</option>';return;}
+  sel.innerHTML='<option value="">Cargando sucursales...</option>';
+  fetch(WEBHOOK_OT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'GET_SUCURSALES',payload:{clienteId:clienteId}})})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var filtradas=data.filter(function(s){var f=s.fields||s;return String(f.ClienteIDLookupId)===String(clienteId);});
+    sel.innerHTML='<option value="">Seleccionar sucursal...</option>';
+    if(!filtradas.length){sel.innerHTML='<option value="">Sin sucursales para este cliente</option>';return;}
+    filtradas.forEach(function(s){
+      var f=s.fields||s;
+      var opt=document.createElement('option');
+      opt.value=f.Title||'';
+      opt.textContent=f.Title||'';
+      sel.appendChild(opt);
+    });
+  })
+  .catch(function(){sel.innerHTML='<option value="">Error al cargar</option>';});
 }
 
 /* ========== 8. CREAR SOLICITUD ========== */
@@ -4839,7 +4863,7 @@ function scCrearSolicitud(){
     accion:'crearSolicitud',
     cliente:clienteNombre,
     clienteId:clienteId,
-    ubicacion:(document.getElementById('scFormUbicacion')||{}).value||'',
+    ubicacion:(document.getElementById('scFormSucursal')||{}).value||'',
     tipoTrabajo:(document.getElementById('scFormTipo')||{}).value||'',
     descripcion:descripcion,
     prioridad:(document.getElementById('scFormPrioridad')||{}).value||'Normal',
