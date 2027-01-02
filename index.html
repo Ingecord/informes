@@ -4942,7 +4942,8 @@ function scVerDetalle(id){
       zona:sol.zona||notasParsed.zona||'Ciudad',
       distanciaKm:parseFloat(sol.distanciaKm||sol.distancia_km||notasParsed.distanciaKm||0),
       tecnicosRequeridos:parseInt(sol.tecnicosRequeridos||sol.tecnicos_requeridos||notasParsed.tecnicosRequeridos||0),
-      diasEstimados:parseInt(sol.diasEstimados||sol.dias_estimados||notasParsed.diasEstimados||0)
+      diasEstimados:parseInt(sol.diasEstimados||sol.dias_estimados||notasParsed.diasEstimados||0),
+      htmlResumen:sol.html_resumen||sol.htmlResumen||''
     };
 
     var hdr=document.getElementById('scDetTitulo');
@@ -5305,7 +5306,8 @@ function scRenderItems(){
   var finBtn=document.getElementById('scBtnFinalizar');
   if(finBtn){finBtn.style.display=mostrar?'':'none';finBtn.disabled=!todosConPrecio;}
   var pdfBtn=document.getElementById('scBtnDescargarPDF');
-  if(pdfBtn) pdfBtn.style.display=(todosConPrecio)?'':'none';
+  var tieneHtml=scSolicitudActual&&scSolicitudActual.htmlResumen;
+  if(pdfBtn) pdfBtn.style.display=(todosConPrecio||tieneHtml)?'':'none';
 }
 
 /* ========== 13. REGISTRAR PRECIO ========== */
@@ -5423,9 +5425,14 @@ function scGenerarResumenHTML(data){
 }
 
 function scDescargarPDF(){
-  if(!scSolicitudActual||scItemsActuales.length===0) return;
-  var data=scPrepararDatosFinales();
-  var htmlDoc=scGenerarResumenHTML(data);
+  var htmlDoc='';
+  if(scSolicitudActual&&scSolicitudActual.htmlResumen){
+    htmlDoc=scSolicitudActual.htmlResumen;
+  } else {
+    if(!scSolicitudActual||scItemsActuales.length===0) return;
+    var data=scPrepararDatosFinales();
+    htmlDoc=scGenerarResumenHTML(data);
+  }
   var overlay=document.createElement('div');
   overlay.id='scPdfOverlay';
   overlay.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#fff;overflow-y:auto';
