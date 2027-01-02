@@ -4931,12 +4931,14 @@ function scVerDetalle(id){
       id:sol.id||sol.key||id,
       numero:sol.numero||sol.Title||'',
       cliente:sol.cliente||'',
-      ubicacion:sol.ubicacion||'',
+      ubicacion:sol.ubicacion||sol.contacto||'',
       tipoTrabajo:sol.tipoTrabajo||sol.tipo_trabajo||notasParsed.tipoTrabajo||'',
       descripcion:sol.descripcion||'',
       estado:sol.estado||'Nueva',
       fechaCreacion:sol.fechaCreacion||sol.fecha_creacion||'',
-      margen:parseFloat(sol.margen||scMargenGlobal),
+      numeroCotizacion:sol.numero_cotizacion||sol.numeroCotizacion||'',
+      pipelineId:sol.pipeline_id||sol.pipelineId||'',
+      margen:parseFloat(sol.margen||sol.margen_porcentaje||scMargenGlobal),
       zona:sol.zona||notasParsed.zona||'Ciudad',
       distanciaKm:parseFloat(sol.distanciaKm||sol.distancia_km||notasParsed.distanciaKm||0),
       tecnicosRequeridos:parseInt(sol.tecnicosRequeridos||sol.tecnicos_requeridos||notasParsed.tecnicosRequeridos||0),
@@ -5424,10 +5426,15 @@ function scDescargarPDF(){
   if(!scSolicitudActual||scItemsActuales.length===0) return;
   var data=scPrepararDatosFinales();
   var htmlDoc=scGenerarResumenHTML(data);
-  var w=window.open('','_blank','width=800,height=900');
-  w.document.write(htmlDoc);
-  w.document.close();
-  setTimeout(function(){w.print();},500);
+  var overlay=document.createElement('div');
+  overlay.id='scPdfOverlay';
+  overlay.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#fff;overflow-y:auto';
+  var toolbar='<div style="position:sticky;top:0;z-index:1;background:#0C447C;padding:10px 16px;display:flex;align-items:center;justify-content:space-between" class="sc-pdf-toolbar">'
+    +'<button onclick="document.getElementById(\'scPdfOverlay\').remove()" style="padding:8px 16px;background:#fff;color:#0C447C;border:none;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">\u2190 Volver</button>'
+    +'<button onclick="var o=document.getElementById(\'scPdfOverlay\');var tb=o.querySelector(\'.sc-pdf-toolbar\');tb.style.display=\'none\';window.print();tb.style.display=\'flex\'" style="padding:8px 16px;background:#14B8A6;color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">\ud83d\udcc4 Guardar PDF</button>'
+    +'</div>';
+  overlay.innerHTML=toolbar+'<div style="max-width:720px;margin:0 auto;padding:16px">'+htmlDoc+'</div>';
+  document.body.appendChild(overlay);
 }
 
 function scPrepararDatosFinales(){
