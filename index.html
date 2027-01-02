@@ -4905,20 +4905,36 @@ function scVerDetalle(id){
 
   scPost({accion:'detalleSolicitud',id:id}).then(function(resp){
     var sol=resp.solicitud||resp;
+    var notasParsed={};
+    if(sol.notas){
+      var parts=(sol.notas||'').split('|');
+      for(var p=0;p<parts.length;p++){
+        var kv=parts[p].trim().split(':');
+        if(kv.length>=2){
+          var k=kv[0].trim().toLowerCase();
+          var v=kv.slice(1).join(':').trim();
+          if(k==='tipo') notasParsed.tipoTrabajo=v;
+          if(k==='zona') notasParsed.zona=v;
+          if(k==='distancia') notasParsed.distanciaKm=parseFloat(v)||0;
+          if(k==='t\u00e9cnicos') notasParsed.tecnicosRequeridos=parseInt(v)||0;
+          if(k==='d\u00edas') notasParsed.diasEstimados=parseInt(v)||0;
+        }
+      }
+    }
     scSolicitudActual={
       id:sol.id||sol.key||id,
       numero:sol.numero||sol.Title||'',
       cliente:sol.cliente||'',
       ubicacion:sol.ubicacion||'',
-      tipoTrabajo:sol.tipoTrabajo||sol.tipo_trabajo||'',
+      tipoTrabajo:sol.tipoTrabajo||sol.tipo_trabajo||notasParsed.tipoTrabajo||'',
       descripcion:sol.descripcion||'',
       estado:sol.estado||'Nueva',
       fechaCreacion:sol.fechaCreacion||sol.fecha_creacion||'',
       margen:parseFloat(sol.margen||scMargenGlobal),
-      zona:sol.zona||'Ciudad',
-      distanciaKm:parseFloat(sol.distanciaKm||sol.distancia_km||0),
-      tecnicosRequeridos:parseInt(sol.tecnicosRequeridos||sol.tecnicos_requeridos||0),
-      diasEstimados:parseInt(sol.diasEstimados||sol.dias_estimados||0)
+      zona:sol.zona||notasParsed.zona||'Ciudad',
+      distanciaKm:parseFloat(sol.distanciaKm||sol.distancia_km||notasParsed.distanciaKm||0),
+      tecnicosRequeridos:parseInt(sol.tecnicosRequeridos||sol.tecnicos_requeridos||notasParsed.tecnicosRequeridos||0),
+      diasEstimados:parseInt(sol.diasEstimados||sol.dias_estimados||notasParsed.diasEstimados||0)
     };
 
     var hdr=document.getElementById('scDetTitulo');
@@ -4967,17 +4983,16 @@ function scVerDetalle(id){
     });
 
     if(scChatHistory.length===0&&scSolicitudActual){
+      var ctx=[];
+      if(scSolicitudActual.cliente) ctx.push('**Cliente:** '+scSolicitudActual.cliente);
+      if(scSolicitudActual.ubicacion) ctx.push('**Sucursal:** '+scSolicitudActual.ubicacion);
+      if(scSolicitudActual.descripcion) ctx.push('**Descripci\u00f3n:** '+scSolicitudActual.descripcion);
+      if(scSolicitudActual.tipoTrabajo) ctx.push('**Tipo:** '+scSolicitudActual.tipoTrabajo);
+      if(scSolicitudActual.zona&&scSolicitudActual.zona!=='Ciudad') ctx.push('**Zona:** '+scSolicitudActual.zona+(scSolicitudActual.distanciaKm?' (~'+scSolicitudActual.distanciaKm+' km)':''));
+      if(scSolicitudActual.tecnicosRequeridos>0) ctx.push('**T\u00e9cnicos:** '+scSolicitudActual.tecnicosRequeridos+(scSolicitudActual.diasEstimados?' \u00b7 **D\u00edas estimados:** '+scSolicitudActual.diasEstimados:''));
       scChatHistory.push({
         rol:'agent',
-        texto:'Bienvenido. He revisado la descripci\u00f3n del trabajo:\n\n**\"'+scSolicitudActual.descripcion+'\"**\n\n'+
-              'Ubicaci\u00f3n: '+(scSolicitudActual.ubicacion||'No especificada')+'\n'+
-              'Tipo de trabajo: '+(scSolicitudActual.tipoTrabajo||'No especificado')+'\n'+
-              (scSolicitudActual.zona&&scSolicitudActual.zona!=='Ciudad'?'Zona: '+scSolicitudActual.zona+(scSolicitudActual.distanciaKm?' (~'+scSolicitudActual.distanciaKm+' km)':'')+'\n':'')+
-              (scSolicitudActual.tecnicosRequeridos>0?'T\u00e9cnicos: '+scSolicitudActual.tecnicosRequeridos+(scSolicitudActual.diasEstimados?' \u00b7 D\u00edas estimados: '+scSolicitudActual.diasEstimados:'')+'\n':'')+'\n'+
-              'Voy a hacerte algunas preguntas para desglosar todos los materiales, equipos, herramientas y servicios necesarios para esta cotizaci\u00f3n. '+
-              'Mi objetivo es no dejar nada fuera: desde los equipos principales hasta cada tornillo, taco, arandela y broca que se necesite.\n\n'+
-              'Tambi\u00e9n evaluar\u00e9 los costos log\u00edsticos seg\u00fan la distancia: **vi\u00e1ticos**, **hospedaje**, **transporte de personal** y cualquier costo adicional por trabajos fuera de la ciudad.\n\n'+
-              'Comencemos. \u00bfCu\u00e1les son los equipos o sistemas principales que se van a instalar/reparar/mantener en este trabajo?'
+        texto:'Bienvenido al Cotizador Ingecord.\n\n'+(ctx.length>0?ctx.join('\n')+'\n\n':'')+'Voy a guiarte para desglosar todos los materiales, equipos, herramientas y log\u00edstica necesarios. \u00bfCu\u00e1les son los equipos o sistemas principales de este trabajo?'
       });
     }
 
@@ -5013,11 +5028,24 @@ function scEnviarMensaje(){
 
   scMostrarTyping();
 
+  var historialArr=scChatHistory.slice(0,-1);
+  var historialTexto=historialArr.map(function(m){
+    return (m.rol==='user'?'Usuario':'Agente')+': '+m.texto;
+  }).join('\n\n');
+
   scPost({
     accion:'chatMensaje',
     solicitudId:scSolicitudActual.id,
     mensaje:texto,
-    historial:scChatHistory.slice(0,-1)
+    historialTexto:historialTexto,
+    cliente:scSolicitudActual?scSolicitudActual.cliente:'',
+    descripcion:scSolicitudActual?scSolicitudActual.descripcion:'',
+    ubicacion:scSolicitudActual?scSolicitudActual.ubicacion:'',
+    tipoTrabajo:scSolicitudActual?scSolicitudActual.tipoTrabajo:'',
+    zona:scSolicitudActual?scSolicitudActual.zona:'',
+    distanciaKm:scSolicitudActual?scSolicitudActual.distanciaKm:0,
+    tecnicosRequeridos:scSolicitudActual?scSolicitudActual.tecnicosRequeridos:0,
+    diasEstimados:scSolicitudActual?scSolicitudActual.diasEstimados:0
   }).then(function(resp){
     scOcultarTyping();
     scChatEnviando=false;
