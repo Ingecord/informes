@@ -4104,6 +4104,21 @@ function renderModuloOTs(){
     #acModalContent .field-label{display:block;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin:10px 0 5px}
     #acModalContent input,#acModalContent select,#acModalContent textarea{width:100%;box-sizing:border-box}
     #acModalContent textarea{min-height:60px}
+
+    /* === MÓDULO COTIZACIONES INTELIGENTE === */
+    .sc-chat-bubble{max-width:100%;word-wrap:break-word;white-space:normal}
+    .sc-chat-bubble.agent{align-self:flex-start}
+    .sc-chat-bubble.user{align-self:flex-end}
+    .sc-typing-dots span{display:inline-block;width:5px;height:5px;background:#9ca3af;border-radius:50%;animation:scTyping 1.4s infinite;margin:0 1px}
+    .sc-typing-dots span:nth-child(2){animation-delay:.2s}
+    .sc-typing-dots span:nth-child(3){animation-delay:.4s}
+    @keyframes scTyping{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+    @media(min-width:768px){
+      #screenDetalleCot .sc-detail-grid{grid-template-columns:1fr 380px}
+    }
+    @media(max-width:767px){
+      #screenCotizaciones .solp-kpi{padding:10px}
+    }
   </style>
   <div class="ac-tabs">
     <button class="ac-tab active" id="acTab_clientes" onclick="acSetTab('clientes')">Clientes</button>
@@ -4237,279 +4252,1361 @@ function renderModuloOTs(){
 </div>
 
 
-<!-- ========== MÓDULO COTIZACIONES ========== -->
-<div id="screenCotizaciones" style="display:none;flex-direction:column;min-height:100vh">
-  <div class="dash-header" style="padding:16px 20px">
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-      <button onclick="showOnly('screenDashboard')" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer">&#8592;</button>
-      <span style="font-size:17px;font-weight:600;color:white">Cotizaciones</span>
-      <button onclick="abrirFormCot(null)" style="margin-left:auto;background:rgba(255,255,255,0.2);border:none;color:white;border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:inherit">+ Nueva</button>
+<!-- ========== MÓDULO COTIZACIONES INTELIGENTES ========== -->
+<div id="screenCotizaciones" style="display:none">
+  <div class="inf-top-bar" style="display:flex;align-items:center;justify-content:space-between">
+    <div><div class="brand">Ingecord</div><h1>Cotizaciones Inteligentes</h1><div class="subtitle" id="scSubtitle"></div></div>
+    <button onclick="showOnly('screenDashboard')" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit">&#8592; Volver</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="solp-tabs">
+    <button class="solp-tab active" onclick="scSwitchTab('solicitudes',this)">Solicitudes</button>
+    <button class="solp-tab" onclick="scSwitchTab('catalogo',this)">Cat&aacute;logo de Precios</button>
+    <button class="solp-tab" onclick="scSwitchTab('solprecios',this)">Solicitudes de Precio</button>
+  </div>
+
+  <!-- === TAB: SOLICITUDES === -->
+  <div id="scVistaSolicitudes">
+    <!-- KPIs -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px">
+      <div class="solp-kpi">
+        <div class="solp-kpi-lbl">Abiertas</div>
+        <div class="solp-kpi-val navy" id="scKpiAbiertas">-</div>
+        <div class="solp-kpi-sub">solicitudes activas</div>
+      </div>
+      <div class="solp-kpi">
+        <div class="solp-kpi-lbl">En Conversaci&oacute;n</div>
+        <div class="solp-kpi-val amber" id="scKpiConversacion">-</div>
+        <div class="solp-kpi-sub">con agente cotizador</div>
+      </div>
+      <div class="solp-kpi">
+        <div class="solp-kpi-lbl">Completadas</div>
+        <div class="solp-kpi-val green" id="scKpiCompletadas">-</div>
+        <div class="solp-kpi-sub">este mes</div>
+      </div>
+      <div class="solp-kpi">
+        <div class="solp-kpi-lbl">Monto Total Cotizado</div>
+        <div class="solp-kpi-val blue" id="scKpiMonto">-</div>
+        <div class="solp-kpi-sub">cotizaciones activas</div>
+      </div>
     </div>
-    <div id="cotKpis" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+
+    <!-- Toolbar -->
+    <div class="solp-search-bar">
+      <input type="text" class="solp-search" id="scBuscar" placeholder="Buscar por cliente, descripci&oacute;n..." oninput="scFiltrar()">
+      <button class="solp-filter-btn active" onclick="scToggleFilter(this,'todas')">Todas</button>
+      <button class="solp-filter-btn" onclick="scToggleFilter(this,'Nueva')">Nuevas</button>
+      <button class="solp-filter-btn" onclick="scToggleFilter(this,'En proceso')">En proceso</button>
+      <button class="solp-filter-btn" onclick="scToggleFilter(this,'Pendiente precios')">Pend. precios</button>
+      <button class="solp-filter-btn" onclick="scToggleFilter(this,'Completada')">Completadas</button>
+      <button class="solp-btn-new" onclick="scAbrirNueva()">&#65291; Nueva Solicitud</button>
+    </div>
+
+    <!-- Lista -->
+    <div id="scListaSolicitudes" style="padding:0 16px 16px"></div>
   </div>
-  <div style="padding:14px 16px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border-light)">
-    <button class="filter-chip active" onclick="czFiltrar('',this)">Todas</button>
-    <button class="filter-chip" onclick="czFiltrar('Borrador',this)">Borrador</button>
-    <button class="filter-chip" onclick="czFiltrar('Enviada',this)">Enviada</button>
-    <button class="filter-chip" onclick="czFiltrar('En negociación',this)">Negociación</button>
-    <button class="filter-chip" onclick="czFiltrar('Aprobada',this)">Aprobada</button>
-    <button class="filter-chip" onclick="czFiltrar('Perdida',this)">Perdida</button>
-    <button class="filter-chip" onclick="czFiltrar('Cancelada',this)">Cancelada</button>
+
+  <!-- === TAB: CATÁLOGO DE PRECIOS === -->
+  <div id="scVistaCatalogo" style="display:none">
+    <div style="padding:16px">
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+        <input type="text" class="solp-search" id="scCatalogoBuscar" placeholder="Buscar equipo, marca, proveedor..." oninput="scFiltrarCatalogo()" style="flex:1;min-width:200px">
+        <button class="solp-filter-btn active" onclick="scCatalogoFiltroEstado(this,'todos')">Todos</button>
+        <button class="solp-filter-btn" onclick="scCatalogoFiltroEstado(this,'vigente')">Vigentes</button>
+        <button class="solp-filter-btn" onclick="scCatalogoFiltroEstado(this,'por_vencer')">Por vencer</button>
+        <button class="solp-filter-btn" onclick="scCatalogoFiltroEstado(this,'vencido')">Vencidos</button>
+      </div>
+      <div id="scCatalogoLista"></div>
+    </div>
   </div>
-  <div id="cotLista" style="flex:1;padding:12px 16px"></div>
+
+  <!-- === TAB: SOLICITUDES DE PRECIO === -->
+  <div id="scVistaSolPrecios" style="display:none">
+    <div style="padding:16px">
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+        <input type="text" class="solp-search" id="scSolPreciosBuscar" placeholder="Buscar proveedor, equipo..." oninput="scFiltrarSolPrecios()">
+        <button class="solp-filter-btn active" onclick="scSolPreciosFiltro(this,'todas')">Todas</button>
+        <button class="solp-filter-btn" onclick="scSolPreciosFiltro(this,'Pendiente')">Pendientes</button>
+        <button class="solp-filter-btn" onclick="scSolPreciosFiltro(this,'Recibida')">Recibidas</button>
+      </div>
+      <div id="scSolPreciosLista"></div>
+    </div>
+  </div>
 </div>
 
-<div id="screenDetalleCot" style="display:none;flex-direction:column;min-height:100vh">
-  <div style="background:var(--teal);padding:16px 20px;display:flex;align-items:center;gap:12px">
-    <button onclick="showOnly('screenCotizaciones')" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer">&#8592;</button>
-    <span style="font-size:17px;font-weight:600;color:white">Detalle</span>
-    <button id="btnEditarCot" style="margin-left:auto;background:rgba(255,255,255,0.2);border:none;color:white;border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:inherit">Editar</button>
-  </div>
-  <div id="cotDetalleBody" style="padding:16px;flex:1"></div>
-</div>
-
+<!-- ========== NUEVA SOLICITUD DE COTIZACIÓN ========== -->
 <div id="screenFormCot" style="display:none;flex-direction:column;min-height:100vh">
-  <div style="background:var(--teal);padding:16px 20px;display:flex;align-items:center;gap:12px">
-    <button onclick="showOnly('screenCotizaciones')" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer">&#8592;</button>
-    <span id="formCotTitulo" style="font-size:17px;font-weight:600;color:white">Nueva cotización</span>
+  <div class="inf-top-bar" style="display:flex;align-items:center;justify-content:space-between">
+    <div><div class="brand">Ingecord</div><h1>Nueva Solicitud de Cotizaci&oacute;n</h1></div>
+    <button onclick="showOnly('screenCotizaciones')" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit">&#8592; Volver</button>
   </div>
+
   <div style="padding:16px;flex:1">
-    <input type="hidden" id="cotFormId">
-    <div class="section" style="background:var(--white);border:1px solid var(--border-light);border-radius:var(--radius);padding:16px">
-      <span class="field-label">Cliente *</span>
-      <select id="cotFormCliente" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;background:var(--white)"><option value="">Cargando...</option></select>
-      <span class="field-label" style="margin-top:12px">Contacto</span>
-      <input type="text" id="cotFormContacto" placeholder="Nombre del contacto" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px">
-      <span class="field-label" style="margin-top:12px">Descripción *</span>
-      <textarea id="cotFormDesc" placeholder="Descripción del servicio cotizado" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;min-height:80px"></textarea>
-      <span class="field-label" style="margin-top:12px">Monto estimado (USD)</span>
-      <input type="number" id="cotFormMonto" placeholder="0.00" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px">
-      <span class="field-label" style="margin-top:12px">Probabilidad (%)</span>
-      <input type="number" id="cotFormProb" placeholder="50" min="0" max="100" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px">
-      <span class="field-label" style="margin-top:12px">Estado</span>
-      <select id="cotFormEstado" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;background:var(--white)">
-        <option>Borrador</option><option>Enviada</option><option>En negociación</option><option>Aprobada</option><option>Perdida</option><option>Cancelada</option>
-      </select>
-      <span class="field-label" style="margin-top:12px">Responsable seguimiento</span>
-      <select id="cotFormResponsable" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;background:var(--white)"><option value="">Sin asignar</option></select>
-      <span class="field-label" style="margin-top:12px">Fecha envío</span>
-      <input type="date" id="cotFormFechaEnvio" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px">
-      <span class="field-label" style="margin-top:12px">Fecha respuesta esperada</span>
-      <input type="date" id="cotFormFechaResp" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px">
-      <span class="field-label" style="margin-top:12px">Notas internas</span>
-      <textarea id="cotFormNotas" placeholder="Observaciones opcionales" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;min-height:60px"></textarea>
-      <button id="btnGuardarCot" onclick="czGuardar()" style="width:100%;margin-top:16px;padding:13px;background:var(--teal);color:white;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit">Guardar cotización</button>
+    <!-- A. Datos del proyecto -->
+    <div class="solp-form-section">
+      <div class="solp-form-section-title">&#128196; A. Datos del Proyecto</div>
+      <div class="solp-form-row">
+        <div class="solp-form-group">
+          <label class="solp-form-label">Cliente <span class="req">*</span></label>
+          <select class="solp-form-select" id="scFormCliente"><option value="">Seleccionar cliente...</option></select>
+        </div>
+        <div class="solp-form-group">
+          <label class="solp-form-label">Sucursal / Ubicaci&oacute;n</label>
+          <input type="text" class="solp-form-input" id="scFormUbicacion" placeholder="Ej: Edificio 205, Piso 3 — Ciudad del Saber">
+        </div>
+      </div>
+      <div class="solp-form-row">
+        <div class="solp-form-group">
+          <label class="solp-form-label">Tipo de trabajo <span class="req">*</span></label>
+          <select class="solp-form-select" id="scFormTipo">
+            <option value="">Seleccionar...</option>
+            <option value="Instalacion">Instalaci&oacute;n</option>
+            <option value="Mantenimiento">Mantenimiento</option>
+            <option value="Reparacion">Reparaci&oacute;n</option>
+            <option value="Suministro">Suministro</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+        <div class="solp-form-group">
+          <label class="solp-form-label">Prioridad</label>
+          <select class="solp-form-select" id="scFormPrioridad">
+            <option value="Normal">Normal</option>
+            <option value="Urgente">Urgente</option>
+          </select>
+        </div>
+      </div>
+      <div class="solp-form-row">
+        <div class="solp-form-group">
+          <label class="solp-form-label">Zona del trabajo</label>
+          <select class="solp-form-select" id="scFormZona">
+            <option value="Ciudad">En la ciudad (Panam&aacute;)</option>
+            <option value="Periferia">Periferia / Cercan&iacute;as</option>
+            <option value="Interior">Interior del pa&iacute;s</option>
+            <option value="Otro">Otra ubicaci&oacute;n</option>
+          </select>
+        </div>
+        <div class="solp-form-group">
+          <label class="solp-form-label">Distancia estimada (km)</label>
+          <input type="number" class="solp-form-input" id="scFormDistancia" placeholder="Ej: 120" min="0">
+          <span class="solp-form-hint">El agente calcular&aacute; vi&aacute;ticos, hospedaje y transporte seg&uacute;n la distancia.</span>
+        </div>
+      </div>
+      <div class="solp-form-row">
+        <div class="solp-form-group">
+          <label class="solp-form-label">T&eacute;cnicos requeridos</label>
+          <input type="number" class="solp-form-input" id="scFormTecnicos" placeholder="Ej: 2" min="1" value="1">
+        </div>
+        <div class="solp-form-group">
+          <label class="solp-form-label">D&iacute;as estimados en sitio</label>
+          <input type="number" class="solp-form-input" id="scFormDias" placeholder="Ej: 3" min="1">
+        </div>
+      </div>
     </div>
+
+    <!-- B. Descripción del trabajo -->
+    <div class="solp-form-section">
+      <div class="solp-form-section-title">&#128221; B. Descripci&oacute;n del Trabajo</div>
+      <div class="solp-form-group" style="margin-bottom:12px">
+        <label class="solp-form-label">Descripci&oacute;n detallada <span class="req">*</span></label>
+        <textarea class="solp-form-textarea" id="scFormDescripcion" placeholder="Describa el trabajo a cotizar con el mayor detalle posible. Por ejemplo: Instalaci&oacute;n de sistema de aire acondicionado tipo split para oficina de 50m2 en piso 12, incluye tuber&iacute;a de cobre, drenaje, alimentaci&oacute;n el&eacute;ctrica y soporte para unidad condensadora en azotea." style="min-height:120px"></textarea>
+        <span class="solp-form-hint">El agente cotizador analizar&aacute; esta descripci&oacute;n y le har&aacute; preguntas detalladas para armar la cotizaci&oacute;n completa.</span>
+      </div>
+    </div>
+
+    <!-- C. Referencia (opcional) -->
+    <div class="solp-form-section">
+      <div class="solp-form-section-title">&#128279; C. Referencia (opcional)</div>
+      <div class="solp-form-row">
+        <div class="solp-form-group">
+          <label class="solp-form-label">OT relacionada</label>
+          <select class="solp-form-select" id="scFormOT"><option value="">Sin OT asociada</option></select>
+        </div>
+        <div class="solp-form-group">
+          <label class="solp-form-label">Pipeline ID</label>
+          <input type="text" class="solp-form-input" id="scFormPipeline" placeholder="Referencia de oportunidad comercial">
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <button id="scBtnCrearSolicitud" onclick="scCrearSolicitud()" style="width:100%;padding:14px;background:var(--teal);color:white;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px">
+      <span style="font-size:18px">&#129302;</span> Crear solicitud e iniciar conversaci&oacute;n
+    </button>
     <div style="height:32px"></div>
   </div>
 </div>
 
-<script>
-var czCache=[];
-var czFiltroActual='';
-var czClientesCache=[];
-var czPersonalCache=[];
-var czItemActual=null;
+<!-- ========== DETALLE SOLICITUD + CHAT ========== -->
+<div id="screenDetalleCot" style="display:none;flex-direction:column;min-height:100vh">
+  <div class="inf-top-bar" style="display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div class="brand">Ingecord</div>
+      <h1 id="scDetTitulo">SOL-COT-0000</h1>
+      <div class="subtitle" id="scDetSubtitulo"></div>
+    </div>
+    <button onclick="showOnly('screenCotizaciones')" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit">&#8592; Volver</button>
+  </div>
 
-var CZ_BADGE={
-  Borrador:'background:#F1EFE8;color:#444441',
-  Enviada:'background:#E6F1FB;color:#0C447C',
-  Negociacion:'background:#FAEEDA;color:#633806',
-  Aprobada:'background:#EAF3DE;color:#27500A',
-  Perdida:'background:#FCEBEB;color:#791F1F',
-  Cancelada:'background:#F1EFE8;color:#6b6b67'
+  <!-- Info compacta -->
+  <div id="scDetInfo" style="padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border-light);display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px">
+    <span><strong>Cliente:</strong> <span id="scDetCliente">-</span></span>
+    <span><strong>Ubicaci&oacute;n:</strong> <span id="scDetUbicacion">-</span></span>
+    <span><strong>Tipo:</strong> <span id="scDetTipo">-</span></span>
+    <span id="scDetZonaWrap" style="display:none"><strong>Zona:</strong> <span id="scDetZona">-</span></span>
+    <span><strong>Creada:</strong> <span id="scDetFecha">-</span></span>
+    <span id="scDetEstadoBadge" style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:#fef3c7;color:#92400e">Nueva</span>
+  </div>
+
+  <!-- Layout principal: chat + items -->
+  <div class="sc-detail-grid" style="display:grid;grid-template-columns:1fr;gap:0;flex:1;overflow:hidden">
+
+    <!-- Panel Chat -->
+    <div style="display:flex;flex-direction:column;border-right:1px solid var(--border-light);min-height:0">
+      <!-- Mensajes -->
+      <div id="scChatMessages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px">
+        <!-- Los mensajes se renderizan aquí dinámicamente -->
+        <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px">
+          <span style="font-size:28px;display:block;margin-bottom:8px">&#129302;</span>
+          El agente cotizador analizar&aacute; tu solicitud y comenzar&aacute; a hacer preguntas para armar la cotizaci&oacute;n.
+        </div>
+      </div>
+
+      <!-- Input de chat -->
+      <div id="scChatInputDiv" style="padding:12px 16px;border-top:1px solid var(--border-light);background:var(--white)">
+        <div style="display:flex;gap:8px;align-items:flex-end">
+          <textarea id="scChatInput" placeholder="Escribe tu respuesta..." style="flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:inherit;resize:none;min-height:42px;max-height:120px;color:var(--text)" rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();scEnviarMensaje();}"></textarea>
+          <button id="scBtnEnviarChat" onclick="scEnviarMensaje()" style="padding:10px 16px;background:var(--teal);color:white;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;height:42px">Enviar</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button onclick="scAdjuntarArchivo()" style="background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;font-size:11px;color:var(--text-muted);cursor:pointer;font-family:inherit">&#128206; Adjuntar</button>
+          <span style="font-size:11px;color:var(--text-muted);display:flex;align-items:center">Shift+Enter para salto de l&iacute;nea</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel Items (colapsable en mobile) -->
+    <div style="display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--border-light)">
+      <!-- Header items -->
+      <div onclick="scToggleItems()" style="padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;cursor:pointer">
+        <div style="font-size:13px;font-weight:600;color:var(--text)">
+          &#128230; Items identificados (<span id="scItemsCount">0</span>)
+        </div>
+        <span id="scItemsToggleIcon" style="font-size:12px;color:var(--text-muted)">&#9660;</span>
+      </div>
+
+      <!-- Items lista -->
+      <div id="scItemsPanel" style="flex:1;overflow-y:auto">
+        <div id="scItemsLista" style="padding:12px 16px">
+          <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px">
+            Los items aparecer&aacute;n aqu&iacute; conforme el agente los identifique durante la conversaci&oacute;n.
+          </div>
+        </div>
+
+        <!-- Resumen cotización -->
+        <div id="scResumenCotizacion" style="padding:12px 16px;border-top:1px solid var(--border-light);display:none">
+          <div style="background:var(--surface);border-radius:var(--radius);padding:14px">
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px">Resumen de cotizaci&oacute;n</div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light)">
+              <span style="font-size:13px;color:var(--text-muted)">Subtotal</span>
+              <span style="font-size:13px;font-weight:600;color:var(--text)" id="scResSubtotal">$0.00</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light);align-items:center">
+              <span style="font-size:13px;color:var(--text-muted)">Margen</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="number" id="scResMargen" value="25" min="0" max="100" style="width:50px;padding:4px 6px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-family:inherit;text-align:right" onchange="scRecalcularTotal()">
+                <span style="font-size:12px;color:var(--text-muted)">%</span>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;margin-top:4px">
+              <span style="font-size:14px;font-weight:700;color:var(--text)">Total</span>
+              <span style="font-size:14px;font-weight:700;color:var(--teal)" id="scResTotal">$0.00</span>
+            </div>
+            <button id="scBtnFinalizar" onclick="scFinalizarCotizacion()" style="width:100%;margin-top:10px;padding:12px;background:var(--teal);color:white;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:none">
+              &#10004; Finalizar cotizaci&oacute;n
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel para ingresar precios (Iriana / especialista) -->
+        <div id="scPreciosPanel" style="padding:12px 16px;border-top:1px solid var(--border-light);display:none">
+          <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:var(--radius);padding:14px">
+            <div style="font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">&#9888; Items pendientes de precio</div>
+            <div id="scPreciosPendientes"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal: Ingresar precio para un item -->
+<div class="solp-modal-overlay" id="scPrecioModal">
+  <div class="solp-modal" style="max-width:500px">
+    <div class="solp-modal-header">
+      <span class="solp-modal-title">Registrar precio</span>
+      <button class="solp-modal-close" onclick="scCerrarPrecioModal()">&times;</button>
+    </div>
+    <div class="solp-modal-body">
+      <input type="hidden" id="scPrecioItemId">
+      <div class="solp-form-group" style="margin-bottom:12px">
+        <label class="solp-form-label">Equipo / Material</label>
+        <input type="text" class="solp-form-input" id="scPrecioEquipo" readonly style="background:var(--surface)">
+      </div>
+      <div class="solp-form-row">
+        <div class="solp-form-group">
+          <label class="solp-form-label">Proveedor <span class="req">*</span></label>
+          <select class="solp-form-select" id="scPrecioProveedor"><option value="">Seleccionar...</option></select>
+        </div>
+        <div class="solp-form-group">
+          <label class="solp-form-label">Precio unitario (USD) <span class="req">*</span></label>
+          <input type="number" class="solp-form-input" id="scPrecioPrecio" placeholder="0.00" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="solp-form-group" style="margin-bottom:12px">
+        <label class="solp-form-label">Notas</label>
+        <textarea class="solp-form-textarea" id="scPrecioNotas" placeholder="Observaciones sobre este precio (plazo de entrega, condiciones, etc.)"></textarea>
+      </div>
+    </div>
+    <div class="solp-modal-footer">
+      <button class="solp-btn-cancel" onclick="scCerrarPrecioModal()">Cancelar</button>
+      <button class="solp-btn-submit" onclick="scGuardarPrecio()">Registrar precio</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ============================================
+   SOLCOT — Módulo de Cotizaciones Inteligente
+   Prefix: sc
+   ============================================ */
+
+var WEBHOOK_SOLCOT='https://hook.us2.make.com/PLACEHOLDER_SOLCOT';
+
+var scCache=[];
+var scCatalogoCache=[];
+var scSolPreciosCache=[];
+var scChatHistory=[];
+var scItemsActuales=[];
+var scSolicitudActual=null;
+var scFiltroActual='';
+var scClientesCache=[];
+var scTabActual='solicitudes';
+var scChatEnviando=false;
+var scMargenGlobal=25;
+
+var SC_STATUS={
+  Nueva:'background:#E6F1FB;color:#0C447C',
+  'En conversacion':'background:#FAEEDA;color:#633806',
+  'Pendiente precios':'background:#FFF3CD;color:#856404',
+  Completada:'background:#EAF3DE;color:#27500A',
+  Archivada:'background:#F1EFE8;color:#6b6b67'
 };
 
-function czBadge(estado){
-  var key=estado==='En negociaci\u00f3n'?'Negociacion':estado;
-  return CZ_BADGE[key]||'background:#eee;color:#333';
+var SC_PRECIO_BADGE={
+  vigente:'background:#EAF3DE;color:#27500A',
+  referencia:'background:#FFF3CD;color:#856404',
+  sinPrecio:'background:#FCEBEB;color:#791F1F'
+};
+
+function scPost(body){
+  return fetch(WEBHOOK_SOLCOT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});
 }
 
-function czPost(body){
-  return fetch(WEBHOOK_COT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});
+function scFormatMonto(n){
+  if(!n&&n!==0) return '—';
+  return '$'+parseFloat(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
+
+function scFormatFecha(str){
+  if(!str) return '—';
+  var d=new Date(str);
+  if(isNaN(d.getTime())) return str;
+  var dd=String(d.getDate()).padStart(2,'0');
+  var mm=String(d.getMonth()+1).padStart(2,'0');
+  var yy=String(d.getFullYear());
+  return dd+'/'+mm+'/'+yy;
+}
+
+function scDiasDesde(fechaStr){
+  if(!fechaStr) return 999;
+  var d=new Date(fechaStr);
+  if(isNaN(d.getTime())) return 999;
+  var hoy=new Date();
+  return Math.floor((hoy-d)/(1000*60*60*24));
+}
+
+function scBadge(estado){
+  var key=estado;
+  if(estado==='En conversaci\u00f3n') key='En conversacion';
+  return SC_STATUS[key]||'background:#eee;color:#333';
+}
+
+function scTruncar(str,max){
+  if(!str) return '';
+  return str.length>max?str.substring(0,max)+'...':str;
+}
+
+/* ========== 1. MAIN ENTRY ========== */
 
 function abrirCotizaciones(){
   showOnly('screenCotizaciones');
-  czCargarLista();
+  scSwitchTab('solicitudes',document.querySelector('.solp-tabs .solp-tab.active')||document.querySelector('.solp-tabs .solp-tab'));
 }
 
-function czCargarLista(){
-  document.getElementById('cotLista').innerHTML='<div style="text-align:center;padding:40px;color:var(--text-muted);font-size:14px">Cargando...</div>';
-  czPost({accion:'listar'}).then(function(data){
-    var items=(data.value||[]).map(function(it){
-      var f=it.fields||{};
-      return {id:it.id,titulo:f.Title||'',descripcion:f.Descripcion||'',monto:f.MontoEstimado||0,estado:f.Estado||'',probabilidad:f.Probabilidad||0,notas:f.Notas||'',fechaEnvio:f.FechaEnvio||''};
+/* ========== 2. CARGAR SOLICITUDES ========== */
+
+function scCargarSolicitudes(){
+  var cont=document.getElementById('scListaSolicitudes');
+  if(cont) cont.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-muted);font-size:14px">Cargando solicitudes...</div>';
+  scPost({accion:'listarSolicitudes'}).then(function(data){
+    var items=(data.items||data.value||[]).map(function(it){
+      return {
+        id:it.id||it.key,
+        numero:it.numero||it.Title||'',
+        cliente:it.cliente||'',
+        ubicacion:it.ubicacion||'',
+        tipoTrabajo:it.tipoTrabajo||it.tipo_trabajo||'',
+        descripcion:it.descripcion||'',
+        estado:it.estado||'Nueva',
+        fechaCreacion:it.fechaCreacion||it.fecha_creacion||'',
+        itemsCount:parseInt(it.itemsCount||it.items_count||0),
+        montoTotal:parseFloat(it.montoTotal||it.monto_total||0),
+        margen:parseFloat(it.margen||0)
+      };
     });
-    czCache=items;
-    czRenderKpis(items);
-    czRenderLista(items,czFiltroActual);
+    scCache=items;
+    scRenderKpis(items);
+    scRenderLista(items,scFiltroActual);
   }).catch(function(){
-    document.getElementById('cotLista').innerHTML='<div style="text-align:center;padding:40px;color:var(--red-text);font-size:14px">Error al cargar</div>';
+    if(cont) cont.innerHTML='<div style="text-align:center;padding:40px;color:var(--red-text,#791F1F);font-size:14px">Error al cargar solicitudes</div>';
   });
 }
 
-function czRenderKpis(items){
-  var aprobadas=items.filter(function(i){return i.estado==='Aprobada';});
-  var montoAprobado=aprobadas.reduce(function(s,i){return s+(parseFloat(i.monto)||0);},0);
-  var cerradas=items.filter(function(i){return i.estado==='Aprobada'||i.estado==='Perdida'||i.estado==='Cancelada';});
-  var tasa=cerradas.length>0?Math.round((aprobadas.length/cerradas.length)*100):0;
-  document.getElementById('cotKpis').innerHTML=
-    '<div class="kpi"><div class="kpi-val">'+items.length+'</div><div class="kpi-lbl">Total</div></div>'+
-    '<div class="kpi"><div class="kpi-val">$'+Math.round(montoAprobado/1000)+'k</div><div class="kpi-lbl">Aprobado</div></div>'+
-    '<div class="kpi"><div class="kpi-val">'+tasa+'%</div><div class="kpi-lbl">Cierre</div></div>';
+/* ========== 3. KPIs ========== */
+
+function scRenderKpis(items){
+  var abiertas=items.filter(function(i){return i.estado==='Nueva'||i.estado==='En conversaci\u00f3n'||i.estado==='Pendiente precios';}).length;
+  var enConv=items.filter(function(i){return i.estado==='En conversaci\u00f3n';}).length;
+  var completadas=items.filter(function(i){return i.estado==='Completada';}).length;
+  var montoTotal=items.filter(function(i){return i.estado==='Completada';}).reduce(function(s,i){return s+(i.montoTotal||0);},0);
+  var e1=document.getElementById('scKpiAbiertas');if(e1)e1.textContent=abiertas;
+  var e2=document.getElementById('scKpiConversacion');if(e2)e2.textContent=enConv;
+  var e3=document.getElementById('scKpiCompletadas');if(e3)e3.textContent=completadas;
+  var e4=document.getElementById('scKpiMonto');if(e4)e4.textContent=montoTotal>0?'$'+Math.round(montoTotal/1000)+'k':'$0';
 }
 
-function czFiltrar(estado,btn){
-  czFiltroActual=estado;
-  document.querySelectorAll('#screenCotizaciones .filter-chip').forEach(function(b){b.classList.remove('active');});
-  btn.classList.add('active');
-  czRenderLista(czCache,estado);
-}
+/* ========== 4. RENDER LISTA ========== */
 
-function czRenderLista(items,filtro){
+function scRenderLista(items,filtro){
   var lista=filtro?items.filter(function(i){return i.estado===filtro;}):items;
-  var cont=document.getElementById('cotLista');
+  var cont=document.getElementById('scListaSolicitudes');
+  if(!cont) return;
   if(!lista.length){
-    cont.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-muted);font-size:14px">No hay cotizaciones</div>';
+    cont.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-muted);font-size:14px">'+(items.length===0?'No hay solicitudes de cotizaci\u00f3n. Presiona <strong>+ Nueva</strong> para crear una.':'No hay solicitudes con ese filtro.')+'</div>';
     return;
   }
   cont.innerHTML='';
   lista.forEach(function(it){
-    var badge=czBadge(it.estado);
-    var monto=it.monto?'$'+parseFloat(it.monto).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}):'—';
-    var prob=Math.round((it.probabilidad||0)*100);
+    var badge=scBadge(it.estado);
+    var monto=it.montoTotal?scFormatMonto(it.montoTotal):'—';
     var div=document.createElement('div');
     div.style.cssText='background:var(--white);border:1px solid var(--border-light);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;cursor:pointer';
     div.innerHTML=
       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px">'+
-      '<div style="font-size:13px;font-weight:600;color:var(--teal)">'+it.titulo+'</div>'+
-      '<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;'+badge+'">'+it.estado+'</span></div>'+
-      '<div style="font-size:13px;color:var(--text-muted);margin-bottom:6px">'+it.descripcion+'</div>'+
+        '<div style="font-size:14px;font-weight:600;color:var(--teal)">'+it.numero+'</div>'+
+        '<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;'+badge+'">'+it.estado+'</span>'+
+      '</div>'+
+      '<div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px">'+it.cliente+'</div>'+
+      '<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">'+scTruncar(it.descripcion,60)+'</div>'+
       '<div style="display:flex;align-items:center;justify-content:space-between">'+
-      '<span style="font-size:13px;font-weight:600;color:var(--text)">'+monto+'</span>'+
-      '<span style="font-size:11px;color:var(--text-muted)">'+prob+'% prob.</span></div>';
-    (function(id){div.onclick=function(){czVerDetalle(id);};})(it.id);
+        '<div style="display:flex;gap:12px;font-size:11px;color:var(--text-muted)">'+
+          '<span>'+it.itemsCount+' items</span>'+
+          '<span>'+scFormatFecha(it.fechaCreacion)+'</span>'+
+        '</div>'+
+        '<span style="font-size:13px;font-weight:600;color:var(--text)">'+monto+'</span>'+
+      '</div>';
+    (function(id){div.onclick=function(){scVerDetalle(id);};})(it.id);
     cont.appendChild(div);
   });
 }
 
-function czVerDetalle(id){
-  var it=czCache.find(function(x){return x.id==id;});
-  if(!it) return;
-  czItemActual=it;
-  var badge=czBadge(it.estado);
-  var monto=it.monto?'$'+parseFloat(it.monto).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
-  var prob=Math.round((it.probabilidad||0)*100)+'%';
-  document.getElementById('btnEditarCot').onclick=function(){abrirFormCot(it);};
-  var estados=['Borrador','Enviada','En negociaci\u00f3n','Aprobada','Perdida','Cancelada'];
-  var botones=estados.map(function(e){
-    var btn=document.createElement('button');
-    var activo=e===it.estado;
-    btn.style.cssText=(activo?'background:var(--teal);color:white;border-color:var(--teal)':'background:var(--white);color:var(--text);border:1px solid var(--border)')+';padding:6px 14px;border-radius:99px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit';
-    btn.textContent=e;
-    (function(estado){btn.onclick=function(){czCambiarEstado(id,estado);};})(e);
-    return btn.outerHTML;
-  }).join('');
-  document.getElementById('cotDetalleBody').innerHTML=
-    '<div style="background:var(--white);border:1px solid var(--border-light);border-radius:var(--radius);padding:16px;margin-bottom:12px">'+
-    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">'+
-    '<div style="font-size:16px;font-weight:600;color:var(--text)">'+it.titulo+'</div>'+
-    '<span style="font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;'+badge+'">'+it.estado+'</span></div>'+
-    czDetalleRow('Descripcion',it.descripcion||'—')+
-    czDetalleRow('Monto estimado',monto)+
-    czDetalleRow('Probabilidad',prob)+
-    czDetalleRow('Fecha envio',it.fechaEnvio?it.fechaEnvio.substring(0,10):'—')+
-    czDetalleRow('Notas',it.notas||'—')+'</div>'+
-    '<div style="background:var(--white);border:1px solid var(--border-light);border-radius:var(--radius);padding:14px 16px">'+
-    '<div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px">Cambiar estado</div>'+
-    '<div style="display:flex;flex-wrap:wrap;gap:8px" id="cotEstadoBotones"></div></div>';
-  var cont=document.getElementById('cotEstadoBotones');
-  estados.forEach(function(e){
-    var btn=document.createElement('button');
-    var activo=e===it.estado;
-    btn.style.cssText=(activo?'background:var(--teal);color:white;border:1px solid var(--teal)':'background:var(--white);color:var(--text);border:1px solid var(--border)')+';padding:6px 14px;border-radius:99px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit';
-    btn.textContent=e;
-    (function(estado){btn.onclick=function(){czCambiarEstado(id,estado);};})(e);
-    cont.appendChild(btn);
-  });
-  showOnly('screenDetalleCot');
+/* ========== 5. FILTRAR ========== */
+
+function scFiltrar(){
+  var q=(document.getElementById('scBuscar')||{}).value||'';
+  var filtrado=scCache;
+  if(scFiltroActual&&scFiltroActual!=='todas'){
+    filtrado=filtrado.filter(function(i){return i.estado===scFiltroActual;});
+  }
+  if(q){
+    var ql=q.toLowerCase();
+    filtrado=filtrado.filter(function(i){return (i.cliente+' '+i.descripcion+' '+i.numero).toLowerCase().indexOf(ql)!==-1;});
+  }
+  scRenderLista(filtrado,'');
 }
 
-function czDetalleRow(label,val){
-  return '<div style="display:flex;padding:8px 0;border-bottom:1px solid var(--border-light)">'+
-    '<span style="font-size:13px;color:var(--text-muted);width:140px;flex-shrink:0">'+label+'</span>'+
-    '<span style="font-size:13px;color:var(--text)">'+val+'</span></div>';
+function scToggleFilter(btn,estado){
+  scFiltroActual=(estado==='todas')?'':estado;
+  document.querySelectorAll('#scVistaSolicitudes .solp-filter-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  scFiltrar();
 }
 
-function czCambiarEstado(id,estado){
-  czPost({accion:'editar',id:id,estado:estado}).then(function(){
-    var it=czCache.find(function(x){return x.id==id;});
-    if(it){it.estado=estado;}
-    czVerDetalle(id);
-  }).catch(function(){alert('Error al cambiar estado.');});
+/* ========== 6. SWITCH TAB ========== */
+
+function scSwitchTab(tab,btn){
+  scTabActual=tab;
+  document.querySelectorAll('.solp-tabs .solp-tab').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+
+  var vistas=['scVistaSolicitudes','scVistaCatalogo','scVistaSolPrecios'];
+  vistas.forEach(function(v){var el=document.getElementById(v);if(el) el.style.display='none';});
+
+  if(tab==='solicitudes'){
+    var el=document.getElementById('scVistaSolicitudes');
+    if(el) el.style.display='';
+    scCargarSolicitudes();
+  } else if(tab==='catalogo'){
+    var el2=document.getElementById('scVistaCatalogo');
+    if(el2) el2.style.display='';
+    scCargarCatalogo();
+  } else if(tab==='solprecios'){
+    var el3=document.getElementById('scVistaSolPrecios');
+    if(el3) el3.style.display='';
+    scCargarSolPrecios();
+  }
 }
 
-function abrirFormCot(it){
-  czCargarClientesYPersonal(function(){
-    document.getElementById('cotFormId').value=it?it.id:'';
-    document.getElementById('formCotTitulo').textContent=it?'Editar cotizacion':'Nueva cotizacion';
-    document.getElementById('cotFormContacto').value='';
-    document.getElementById('cotFormDesc').value=it?it.descripcion:'';
-    document.getElementById('cotFormMonto').value=it?it.monto:'';
-    document.getElementById('cotFormProb').value=it?Math.round((it.probabilidad||0)*100):'50';
-    document.getElementById('cotFormEstado').value=it?it.estado:'Borrador';
-    document.getElementById('cotFormNotas').value=it?it.notas:'';
-    document.getElementById('cotFormFechaEnvio').value=it&&it.fechaEnvio?it.fechaEnvio.substring(0,10):'';
-    document.getElementById('cotFormFechaResp').value='';
-    document.getElementById('btnGuardarCot').textContent='Guardar cotizacion';
-    document.getElementById('btnGuardarCot').disabled=false;
+/* ========== 7. ABRIR NUEVA ========== */
+
+function scAbrirNueva(){
+  var fd=document.getElementById('scFormDescripcion');if(fd)fd.value='';
+  var fu=document.getElementById('scFormUbicacion');if(fu)fu.value='';
+  var fp=document.getElementById('scFormPrioridad');if(fp)fp.value='Normal';
+  var ft=document.getElementById('scFormTipo');if(ft)ft.value='';
+  var fo=document.getElementById('scFormOT');if(fo)fo.innerHTML='<option value="">Sin OT asociada</option>';
+  var fpl=document.getElementById('scFormPipeline');if(fpl)fpl.value='';
+  var fc=document.getElementById('scFormCliente');if(fc)fc.value='';
+  var fz=document.getElementById('scFormZona');if(fz)fz.value='Ciudad';
+  var fdi=document.getElementById('scFormDistancia');if(fdi)fdi.value='';
+  var fte=document.getElementById('scFormTecnicos');if(fte)fte.value='1';
+  var fda=document.getElementById('scFormDias');if(fda)fda.value='';
+
+  if(scClientesCache.length){
+    showOnly('screenFormCot');
+    return;
+  }
+  scPost({accion:'clientes'}).then(function(data){
+    scClientesCache=(data.value||data.items||[]).map(function(x){return {id:x.id,nombre:(x.fields&&x.fields.Title)||x.nombre||x.Title||''};});
+    var sel=document.getElementById('scFormCliente');
+    if(sel){
+      sel.innerHTML='<option value="">Seleccionar cliente...</option>'+scClientesCache.map(function(c){return '<option value="'+c.id+'">'+c.nombre+'</option>';}).join('');
+    }
+    showOnly('screenFormCot');
+  }).catch(function(){
     showOnly('screenFormCot');
   });
 }
 
-function czCargarClientesYPersonal(cb){
-  if(czClientesCache.length){cb();return;}
-  Promise.all([czPost({accion:'clientes'}),czPost({accion:'personal'})]).then(function(res){
-    czClientesCache=(res[0].value||[]).map(function(x){return {id:x.id,nombre:(x.fields&&x.fields.Title)||''};});
-    czPersonalCache=(res[1].value||[]).map(function(x){return {id:x.id,nombre:(x.fields&&x.fields.Title)||''};});
-    var sel=document.getElementById('cotFormCliente');
-    var selP=document.getElementById('cotFormResponsable');
-    sel.innerHTML=czClientesCache.map(function(c){return '<option value="'+c.id+'">'+c.nombre+'</option>';}).join('');
-    selP.innerHTML='<option value="">Sin asignar</option>'+czPersonalCache.map(function(p){return '<option value="'+p.id+'">'+p.nombre+'</option>';}).join('');
-    cb();
-  }).catch(function(){document.getElementById('cotFormCliente').innerHTML='<option>Error</option>';cb();});
-}
+/* ========== 8. CREAR SOLICITUD ========== */
 
-function czGuardar(){
-  var btn=document.getElementById('btnGuardarCot');
-  btn.disabled=true;btn.textContent='Guardando...';
-  var id=document.getElementById('cotFormId').value;
-  var prob=parseFloat(document.getElementById('cotFormProb').value||50)/100;
+function scCrearSolicitud(){
+  var clienteId=document.getElementById('scFormCliente').value;
+  var clienteNombre='';
+  for(var i=0;i<scClientesCache.length;i++){
+    if(scClientesCache[i].id==clienteId){clienteNombre=scClientesCache[i].nombre;break;}
+  }
+  var descripcion=document.getElementById('scFormDescripcion').value.trim();
+  if(!clienteId||!descripcion){
+    alert('Cliente y descripci\u00f3n son obligatorios.');
+    return;
+  }
+
+  var btn=document.getElementById('scBtnCrearSolicitud');
+  if(btn){btn.disabled=true;btn.textContent='Creando...';}
+
   var payload={
-    titulo:document.getElementById('cotFormDesc').value.trim().substring(0,50)||('COT-'+Date.now()),
-    descripcion:document.getElementById('cotFormDesc').value.trim(),
-    monto:parseFloat(document.getElementById('cotFormMonto').value)||0,
-    estado:document.getElementById('cotFormEstado').value,
-    probabilidad:prob,
-    clienteId:document.getElementById('cotFormCliente').value,
-    responsableId:document.getElementById('cotFormResponsable').value,
-    fechaEnvio:document.getElementById('cotFormFechaEnvio').value||null,
-    fechaRespuestaEsperada:document.getElementById('cotFormFechaResp').value||null,
-    notas:document.getElementById('cotFormNotas').value.trim(),
+    accion:'crearSolicitud',
+    cliente:clienteNombre,
+    clienteId:clienteId,
+    ubicacion:(document.getElementById('scFormUbicacion')||{}).value||'',
+    tipoTrabajo:(document.getElementById('scFormTipo')||{}).value||'',
+    descripcion:descripcion,
+    prioridad:(document.getElementById('scFormPrioridad')||{}).value||'Normal',
+    otRef:(document.getElementById('scFormOT')||{}).value||'',
+    pipeline:(document.getElementById('scFormPipeline')||{}).value||'',
+    zona:(document.getElementById('scFormZona')||{}).value||'Ciudad',
+    distanciaKm:parseFloat((document.getElementById('scFormDistancia')||{}).value)||0,
+    tecnicosRequeridos:parseInt((document.getElementById('scFormTecnicos')||{}).value)||1,
+    diasEstimados:parseInt((document.getElementById('scFormDias')||{}).value)||0,
     creadoPor:session.nombre
   };
-  if(id){payload.accion='editar';payload.id=id;}
-  else{payload.accion='crear';}
-  czPost(payload).then(function(){
-    czClientesCache=[];
-    czCargarLista();
-    showOnly('screenCotizaciones');
+
+  scPost(payload).then(function(resp){
+    if(resp.id){
+      scVerDetalle(resp.id);
+    } else {
+      alert('Error al crear la solicitud.');
+      if(btn){btn.disabled=false;btn.textContent='Crear solicitud e iniciar conversaci\u00f3n';}
+    }
   }).catch(function(){
-    alert('Error al guardar.');
-    btn.disabled=false;btn.textContent='Guardar cotizacion';
+    alert('Error de conexi\u00f3n al crear la solicitud.');
+    if(btn){btn.disabled=false;btn.textContent='Crear solicitud e iniciar conversaci\u00f3n';}
   });
 }
+
+/* ========== 9. VER DETALLE ========== */
+
+function scVerDetalle(id){
+  scChatHistory=[];
+  scItemsActuales=[];
+  scSolicitudActual=null;
+
+  showOnly('screenDetalleCot');
+
+  var chatCont=document.getElementById('scChatMessages');
+  if(chatCont) chatCont.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px">Cargando...</div>';
+  var itemsCont=document.getElementById('scItemsLista');
+  if(itemsCont) itemsCont.innerHTML='';
+
+  scPost({accion:'detalleSolicitud',id:id}).then(function(resp){
+    var sol=resp.solicitud||resp;
+    scSolicitudActual={
+      id:sol.id||sol.key||id,
+      numero:sol.numero||sol.Title||'',
+      cliente:sol.cliente||'',
+      ubicacion:sol.ubicacion||'',
+      tipoTrabajo:sol.tipoTrabajo||sol.tipo_trabajo||'',
+      descripcion:sol.descripcion||'',
+      estado:sol.estado||'Nueva',
+      fechaCreacion:sol.fechaCreacion||sol.fecha_creacion||'',
+      margen:parseFloat(sol.margen||scMargenGlobal),
+      zona:sol.zona||'Ciudad',
+      distanciaKm:parseFloat(sol.distanciaKm||sol.distancia_km||0),
+      tecnicosRequeridos:parseInt(sol.tecnicosRequeridos||sol.tecnicos_requeridos||0),
+      diasEstimados:parseInt(sol.diasEstimados||sol.dias_estimados||0)
+    };
+
+    var hdr=document.getElementById('scDetTitulo');
+    if(hdr) hdr.textContent=scSolicitudActual.numero||'Solicitud';
+    var badgeEl=document.getElementById('scDetEstadoBadge');
+    if(badgeEl){
+      badgeEl.textContent=scSolicitudActual.estado;
+      badgeEl.style.cssText='font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;'+scBadge(scSolicitudActual.estado);
+    }
+    var dc=document.getElementById('scDetCliente');if(dc)dc.textContent=scSolicitudActual.cliente;
+    var du=document.getElementById('scDetUbicacion');if(du)du.textContent=scSolicitudActual.ubicacion||'—';
+    var dt=document.getElementById('scDetTipo');if(dt)dt.textContent=scSolicitudActual.tipoTrabajo||'—';
+    var df=document.getElementById('scDetFecha');if(df)df.textContent=scFormatFecha(scSolicitudActual.fechaCreacion);
+    if(scSolicitudActual.zona&&scSolicitudActual.zona!=='Ciudad'){
+      var dzw=document.getElementById('scDetZonaWrap');if(dzw)dzw.style.display='';
+      var dz=document.getElementById('scDetZona');if(dz)dz.textContent=scSolicitudActual.zona+(scSolicitudActual.distanciaKm?' (~'+scSolicitudActual.distanciaKm+' km)':'');
+    }
+
+    var margenInput=document.getElementById('scResMargen');
+    if(margenInput) margenInput.value=scSolicitudActual.margen||scMargenGlobal;
+
+    return Promise.all([
+      scPost({accion:'chatHistorial',solicitudId:scSolicitudActual.id}),
+      scPost({accion:'itemsSolicitud',solicitudId:scSolicitudActual.id})
+    ]);
+  }).then(function(results){
+    var chatData=results[0];
+    var itemsData=results[1];
+
+    scChatHistory=(chatData.mensajes||chatData.items||[]).map(function(m){
+      return {rol:m.rol||m.role||'agent',texto:m.texto||m.text||m.mensaje||''};
+    });
+
+    scItemsActuales=(itemsData.items||[]).map(function(it){
+      return {
+        descripcion:it.descripcion||'',
+        cantidad:parseFloat(it.cantidad||1),
+        unidad:it.unidad||'und',
+        precioUnitario:parseFloat(it.precioUnitario||it.precio_unitario||0),
+        precioVigente:!!it.precioVigente,
+        diasVigencia:parseInt(it.diasVigencia||it.dias_vigencia||999),
+        precioReferencia:parseFloat(it.precioReferencia||it.precio_referencia||0),
+        proveedor:it.proveedor||'',
+        catalogoId:it.catalogoId||it.catalogo_id||''
+      };
+    });
+
+    if(scChatHistory.length===0&&scSolicitudActual){
+      scChatHistory.push({
+        rol:'agent',
+        texto:'Bienvenido. He revisado la descripci\u00f3n del trabajo:\n\n**\"'+scSolicitudActual.descripcion+'\"**\n\n'+
+              'Ubicaci\u00f3n: '+(scSolicitudActual.ubicacion||'No especificada')+'\n'+
+              'Tipo de trabajo: '+(scSolicitudActual.tipoTrabajo||'No especificado')+'\n'+
+              (scSolicitudActual.zona&&scSolicitudActual.zona!=='Ciudad'?'Zona: '+scSolicitudActual.zona+(scSolicitudActual.distanciaKm?' (~'+scSolicitudActual.distanciaKm+' km)':'')+'\n':'')+
+              (scSolicitudActual.tecnicosRequeridos>0?'T\u00e9cnicos: '+scSolicitudActual.tecnicosRequeridos+(scSolicitudActual.diasEstimados?' \u00b7 D\u00edas estimados: '+scSolicitudActual.diasEstimados:'')+'\n':'')+'\n'+
+              'Voy a hacerte algunas preguntas para desglosar todos los materiales, equipos, herramientas y servicios necesarios para esta cotizaci\u00f3n. '+
+              'Mi objetivo es no dejar nada fuera: desde los equipos principales hasta cada tornillo, taco, arandela y broca que se necesite.\n\n'+
+              'Tambi\u00e9n evaluar\u00e9 los costos log\u00edsticos seg\u00fan la distancia: **vi\u00e1ticos**, **hospedaje**, **transporte de personal** y cualquier costo adicional por trabajos fuera de la ciudad.\n\n'+
+              'Comencemos. \u00bfCu\u00e1les son los equipos o sistemas principales que se van a instalar/reparar/mantener en este trabajo?'
+      });
+    }
+
+    scRenderChat();
+    scRenderItems();
+
+    var estado=scSolicitudActual?scSolicitudActual.estado:'';
+    var chatInputArea=document.getElementById('scChatInputDiv');
+    if(chatInputArea){
+      chatInputArea.style.display=(estado==='Completada'||estado==='Archivada')?'none':'';
+    }
+  }).catch(function(){
+    if(chatCont) chatCont.innerHTML='<div style="text-align:center;padding:20px;color:var(--red-text,#791F1F);font-size:13px">Error al cargar el detalle</div>';
+  });
+}
+
+/* ========== 10. ENVIAR MENSAJE ========== */
+
+function scEnviarMensaje(){
+  if(scChatEnviando) return;
+  var input=document.getElementById('scChatInput');
+  var texto=input?input.value.trim():'';
+  if(!texto) return;
+
+  scChatHistory.push({rol:'user',texto:texto});
+  scAgregarBurbuja('user',texto);
+  input.value='';
+  scScrollChatAbajo();
+
+  scChatEnviando=true;
+  var sendBtn=document.getElementById('scBtnEnviarChat');
+  if(sendBtn){sendBtn.disabled=true;sendBtn.textContent='...';}
+
+  scMostrarTyping();
+
+  scPost({
+    accion:'chatMensaje',
+    solicitudId:scSolicitudActual.id,
+    mensaje:texto,
+    historial:scChatHistory.slice(0,-1)
+  }).then(function(resp){
+    scOcultarTyping();
+    scChatEnviando=false;
+    if(sendBtn){sendBtn.disabled=false;sendBtn.textContent='Enviar';}
+
+    var respTexto=resp.mensaje||resp.text||resp.respuesta||'';
+    if(respTexto){
+      scChatHistory.push({rol:'agent',texto:respTexto});
+      scAgregarBurbuja('agent',respTexto);
+    }
+
+    if(resp.items&&resp.items.length>0){
+      scItemsActuales=resp.items.map(function(it){
+        return {
+          descripcion:it.descripcion||'',
+          cantidad:parseFloat(it.cantidad||1),
+          unidad:it.unidad||'und',
+          precioUnitario:parseFloat(it.precioUnitario||it.precio_unitario||0),
+          precioVigente:!!it.precioVigente,
+          diasVigencia:parseInt(it.diasVigencia||it.dias_vigencia||999),
+          precioReferencia:parseFloat(it.precioReferencia||it.precio_referencia||0),
+          proveedor:it.proveedor||'',
+          catalogoId:it.catalogoId||it.catalogo_id||''
+        };
+      });
+      scRenderItems();
+    }
+
+    if(resp.estado&&scSolicitudActual){
+      scSolicitudActual.estado=resp.estado;
+      var badgeEl=document.getElementById('scDetEstadoBadge');
+      if(badgeEl){
+        badgeEl.textContent=resp.estado;
+        badgeEl.style.cssText='font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;'+scBadge(resp.estado);
+      }
+      var chatInputArea=document.getElementById('scChatInputDiv');
+      if(chatInputArea&&(resp.estado==='Completada'||resp.estado==='Archivada')){
+        chatInputArea.style.display='none';
+      }
+    }
+
+    scScrollChatAbajo();
+  }).catch(function(){
+    scOcultarTyping();
+    scChatEnviando=false;
+    if(sendBtn){sendBtn.disabled=false;sendBtn.textContent='Enviar';}
+    scAgregarBurbuja('agent','Error de conexi\u00f3n. Intenta enviar tu mensaje de nuevo.');
+    scScrollChatAbajo();
+  });
+}
+
+function scEnviarConEnter(e){
+  if(e.key==='Enter'&&!e.shiftKey){
+    e.preventDefault();
+    scEnviarMensaje();
+  }
+}
+
+/* ========== 11. RENDER CHAT ========== */
+
+function scRenderChat(){
+  var cont=document.getElementById('scChatMessages');
+  if(!cont) return;
+  cont.innerHTML='';
+  scChatHistory.forEach(function(m){
+    scAgregarBurbuja(m.rol,m.texto);
+  });
+  scScrollChatAbajo();
+}
+
+function scAgregarBurbuja(rol,texto){
+  var cont=document.getElementById('scChatMessages');
+  if(!cont) return;
+  var div=document.createElement('div');
+  div.className='sc-chat-bubble '+(rol==='user'?'user':'agent');
+
+  var htmlTexto=scParsearMarkdown(texto);
+
+  if(rol==='user'){
+    div.innerHTML=
+      '<div style="display:flex;align-items:flex-start;gap:8px;justify-content:flex-end">'+
+        '<div style="background:#E6F1FB;border-radius:12px 12px 2px 12px;padding:10px 14px;max-width:85%;font-size:13px;line-height:1.5;color:var(--text)">'+htmlTexto+'</div>'+
+        '<div style="width:28px;height:28px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:12px;color:white;flex-shrink:0">'+(session.nombre?session.nombre.charAt(0).toUpperCase():'U')+'</div>'+
+      '</div>';
+  } else {
+    div.innerHTML=
+      '<div style="display:flex;align-items:flex-start;gap:8px">'+
+        '<div style="width:28px;height:28px;border-radius:50%;background:#E85D75;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">&#129302;</div>'+
+        '<div style="background:var(--white);border:1px solid var(--border-light);border-radius:2px 12px 12px 12px;padding:10px 14px;max-width:85%;font-size:13px;line-height:1.5;color:var(--text)">'+htmlTexto+'</div>'+
+      '</div>';
+  }
+  cont.appendChild(div);
+}
+
+function scParsearMarkdown(texto){
+  if(!texto) return '';
+  var html=texto
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/\n/g,'<br>');
+
+  html=html.replace(/((?:^|<br>)\s*[-•]\s+.+(?:<br>\s*[-•]\s+.+)*)/g,function(match){
+    var items=match.split(/<br>/).map(function(li){
+      return li.replace(/^\s*[-•]\s+/,'').trim();
+    }).filter(function(li){return li.length>0;});
+    return '<ul style="margin:6px 0;padding-left:20px">'+items.map(function(li){return '<li style="margin:2px 0">'+li+'</li>';}).join('')+'</ul>';
+  });
+
+  return html;
+}
+
+function scMostrarTyping(){
+  var cont=document.getElementById('scChatMessages');
+  if(!cont) return;
+  var div=document.createElement('div');
+  div.id='scTypingIndicator';
+  div.className='sc-chat-bubble agent';
+  div.innerHTML=
+    '<div style="display:flex;align-items:flex-start;gap:8px">'+
+      '<div style="width:28px;height:28px;border-radius:50%;background:#E85D75;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">&#129302;</div>'+
+      '<div style="background:var(--white);border:1px solid var(--border-light);border-radius:2px 12px 12px 12px;padding:10px 14px;font-size:13px;color:var(--text-muted)">'+
+        '<span class="sc-typing-dots">Analizando<span>.</span><span>.</span><span>.</span></span>'+
+      '</div>'+
+    '</div>';
+  cont.appendChild(div);
+  scScrollChatAbajo();
+}
+
+function scOcultarTyping(){
+  var el=document.getElementById('scTypingIndicator');
+  if(el) el.remove();
+}
+
+/* ========== 12. RENDER ITEMS ========== */
+
+function scRenderItems(){
+  var cont=document.getElementById('scItemsLista');
+  if(!cont) return;
+
+  var countEl=document.getElementById('scItemsCount');
+  if(countEl) countEl.textContent=scItemsActuales.length;
+
+  if(scItemsActuales.length===0){
+    cont.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px">Los items aparecer\u00e1n aqu\u00ed conforme avance la conversaci\u00f3n con el agente cotizador.</div>';
+    var sumEl=document.getElementById('scResumenCotizacion');
+    if(sumEl) sumEl.style.display='none';
+    return;
+  }
+
+  var html='';
+  var subtotal=0;
+  scItemsActuales.forEach(function(it,idx){
+    var precioStatus='';
+    var precioDisplay='';
+    var needsInput=false;
+
+    if(it.precioUnitario>0&&it.precioVigente&&it.diasVigencia<=30){
+      precioStatus='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.vigente+'">Vigente</span>';
+      precioDisplay=scFormatMonto(it.precioUnitario);
+    } else if(it.precioUnitario>0&&it.diasVigencia>30){
+      precioStatus='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.referencia+'">Ref. '+(it.diasVigencia===999?'':it.diasVigencia+'d')+'</span>';
+      precioDisplay=scFormatMonto(it.precioUnitario)+' <span style="font-size:10px;color:var(--text-muted)">(ref)</span>';
+      needsInput=true;
+    } else if(it.precioReferencia>0){
+      precioStatus='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.referencia+'">Ref.</span>';
+      precioDisplay=scFormatMonto(it.precioReferencia)+' <span style="font-size:10px;color:var(--text-muted)">(ref)</span>';
+      needsInput=true;
+    } else {
+      precioStatus='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.sinPrecio+'">Sin precio</span>';
+      precioDisplay='—';
+      needsInput=true;
+    }
+
+    var lineTotal=(it.precioUnitario>0)?(it.precioUnitario*it.cantidad):0;
+    subtotal+=lineTotal;
+
+    html+='<div style="padding:10px 0;border-bottom:1px solid var(--border-light)">';
+    html+='<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px">';
+    html+='<div style="flex:1;font-size:12px;color:var(--text);font-weight:500">'+it.descripcion+'</div>';
+    html+=precioStatus;
+    html+='</div>';
+    html+='<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted)">';
+    html+='<span>'+it.cantidad+' '+it.unidad+(it.proveedor?' \u00b7 '+it.proveedor:'')+'</span>';
+    html+='<span style="font-weight:600;color:var(--text)">'+precioDisplay+'</span>';
+    html+='</div>';
+
+    if(needsInput){
+      html+='<div style="display:flex;align-items:center;gap:6px;margin-top:6px" id="scPrecioRow_'+idx+'">';
+      html+='<input type="number" id="scPrecioInput_'+idx+'" placeholder="Precio unitario" step="0.01" min="0" style="flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-family:inherit"'+(it.precioReferencia>0?' value="'+it.precioReferencia+'"':'')+'>';
+      html+='<button onclick="scRegistrarPrecio('+idx+')" style="padding:6px 12px;background:var(--teal);color:white;border:none;border-radius:var(--radius-sm);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">Registrar</button>';
+      html+='</div>';
+    }
+
+    html+='</div>';
+  });
+
+  cont.innerHTML=html;
+
+  var margen=parseFloat((document.getElementById('scResMargen')||{}).value)||scMargenGlobal;
+  var margenMonto=subtotal*(margen/100);
+  var total=subtotal+margenMonto;
+
+  var sumEl=document.getElementById('scResumenCotizacion');
+  if(sumEl) sumEl.style.display='';
+  var subEl=document.getElementById('scResSubtotal');if(subEl)subEl.textContent=scFormatMonto(subtotal);
+  var totEl=document.getElementById('scResTotal');if(totEl)totEl.textContent=scFormatMonto(total);
+
+  var finBtn=document.getElementById('scBtnFinalizar');
+  if(finBtn){
+    var todosConPrecio=scItemsActuales.every(function(it){return it.precioUnitario>0&&it.precioVigente&&it.diasVigencia<=30;});
+    var estado=scSolicitudActual?scSolicitudActual.estado:'';
+    finBtn.style.display=(todosConPrecio&&estado!=='Completada'&&estado!=='Archivada')?'':'none';
+    finBtn.disabled=!todosConPrecio;
+  }
+}
+
+/* ========== 13. REGISTRAR PRECIO ========== */
+
+function scRegistrarPrecio(itemIndex){
+  var input=document.getElementById('scPrecioInput_'+itemIndex);
+  if(!input) return;
+  var precio=parseFloat(input.value);
+  if(!precio||precio<=0){
+    alert('Ingrese un precio v\u00e1lido.');
+    return;
+  }
+
+  var row=document.getElementById('scPrecioRow_'+itemIndex);
+  if(row) row.innerHTML='<span style="font-size:11px;color:var(--text-muted)">Registrando...</span>';
+
+  scPost({
+    accion:'registrarPrecio',
+    solicitudId:scSolicitudActual.id,
+    itemIndex:itemIndex,
+    precio:precio,
+    item:scItemsActuales[itemIndex],
+    registradoPor:session.nombre
+  }).then(function(resp){
+    scItemsActuales[itemIndex].precioUnitario=precio;
+    scItemsActuales[itemIndex].precioVigente=true;
+    scItemsActuales[itemIndex].diasVigencia=0;
+    if(resp.catalogoId) scItemsActuales[itemIndex].catalogoId=resp.catalogoId;
+    scRenderItems();
+  }).catch(function(){
+    alert('Error al registrar el precio.');
+    scRenderItems();
+  });
+}
+
+/* ========== 14. FINALIZAR COTIZACION ========== */
+
+function scFinalizarCotizacion(){
+  if(!scSolicitudActual) return;
+
+  var todosConPrecio=scItemsActuales.every(function(it){return it.precioUnitario>0&&it.precioVigente&&it.diasVigencia<=30;});
+  if(!todosConPrecio){
+    alert('Todos los items deben tener un precio vigente antes de finalizar.');
+    return;
+  }
+
+  var margen=parseFloat(document.getElementById('scResMargen').value)||scMargenGlobal;
+
+  var btn=document.getElementById('scBtnFinalizar');
+  if(btn){btn.disabled=true;btn.textContent='Finalizando...';}
+
+  scPost({
+    accion:'finalizarCotizacion',
+    solicitudId:scSolicitudActual.id,
+    items:scItemsActuales,
+    margen:margen,
+    finalizadoPor:session.nombre
+  }).then(function(resp){
+    if(btn){btn.textContent='Finalizar cotizaci\u00f3n';btn.disabled=false;}
+    scSolicitudActual.estado='Completada';
+    var badgeEl=document.getElementById('scDetEstadoBadge');
+    if(badgeEl){
+      badgeEl.textContent='Completada';
+      badgeEl.style.cssText='font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;'+SC_STATUS.Completada;
+    }
+    var chatInputArea=document.getElementById('scChatInputDiv');
+    if(chatInputArea) chatInputArea.style.display='none';
+
+    if(resp.numeroCotizacion){
+      scAgregarBurbuja('agent','Cotizaci\u00f3n **'+resp.numeroCotizacion+'** generada exitosamente.\n\n'+
+        'Se han registrado '+scItemsActuales.length+' precios en el Cat\u00e1logo de Precios HVAC (vigentes por 30 d\u00edas).\n\n'+
+        'Monto total: **'+scFormatMonto(resp.montoTotal||0)+'** (margen '+margen+'%)');
+    } else {
+      scAgregarBurbuja('agent','Cotizaci\u00f3n finalizada. Los precios han sido archivados en el Cat\u00e1logo de Precios.');
+    }
+    scScrollChatAbajo();
+    scRenderItems();
+  }).catch(function(){
+    if(btn){btn.textContent='Finalizar cotizaci\u00f3n';btn.disabled=false;}
+    alert('Error al finalizar la cotizaci\u00f3n.');
+  });
+}
+
+/* ========== 15. CATALOGO DE PRECIOS ========== */
+
+function scCargarCatalogo(){
+  var cont=document.getElementById('scCatalogoLista');
+  if(!cont) return;
+  cont.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px">Cargando cat\u00e1logo...</div>';
+
+  scPost({accion:'listarCatalogo'}).then(function(data){
+    scCatalogoCache=(data.items||data.value||[]).map(function(it){
+      var f=it.fields||it;
+      return {
+        id:it.id||it.key,
+        equipo:f.equipo||f.Title||'',
+        modelo:f.modelo||'',
+        marca:f.marca||'',
+        proveedor:f.proveedor||'',
+        precio:parseFloat(f.precio_vigente||f.precioVigente||0),
+        precioAnterior:parseFloat(f.precio_anterior||f.precioAnterior||0),
+        fechaCotizacion:f.fecha_cotizacion||f.fechaCotizacion||'',
+        fechaVencimiento:f.fecha_vencimiento||f.fechaVencimiento||'',
+        estado:f.estado_precio||f.estadoPrecio||'',
+        correoProveedor:f.correo_proveedor||f.correoProveedor||''
+      };
+    });
+    scRenderCatalogo(scCatalogoCache);
+  }).catch(function(){
+    cont.innerHTML='<div style="text-align:center;padding:30px;color:var(--red-text,#791F1F);font-size:13px">Error al cargar el cat\u00e1logo</div>';
+  });
+}
+
+function scRenderCatalogo(items){
+  var cont=document.getElementById('scCatalogoLista');
+  if(!cont) return;
+  if(!items.length){
+    cont.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px">El cat\u00e1logo de precios est\u00e1 vac\u00edo</div>';
+    return;
+  }
+  var html='<table style="width:100%;border-collapse:collapse;font-size:12px">';
+  html+='<thead><tr style="background:var(--surface,#f8f8f6);border-bottom:2px solid var(--border-light)">';
+  html+='<th style="text-align:left;padding:8px 10px;font-weight:600;color:var(--text-muted)">Equipo/Material</th>';
+  html+='<th style="text-align:left;padding:8px 10px;font-weight:600;color:var(--text-muted)">Marca</th>';
+  html+='<th style="text-align:left;padding:8px 10px;font-weight:600;color:var(--text-muted)">Proveedor</th>';
+  html+='<th style="text-align:right;padding:8px 10px;font-weight:600;color:var(--text-muted)">Precio</th>';
+  html+='<th style="text-align:center;padding:8px 10px;font-weight:600;color:var(--text-muted)">Estado</th>';
+  html+='<th style="text-align:center;padding:8px 10px;font-weight:600;color:var(--text-muted)">Vigencia</th>';
+  html+='</tr></thead><tbody>';
+
+  items.forEach(function(it){
+    var dias=scDiasDesde(it.fechaCotizacion);
+    var diasRestantes=30-dias;
+    var estadoBadge='';
+    if(diasRestantes>15){
+      estadoBadge='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.vigente+'">Vigente</span>';
+    } else if(diasRestantes>0){
+      estadoBadge='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.referencia+'">'+diasRestantes+' d\u00edas</span>';
+    } else {
+      estadoBadge='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.sinPrecio+'">Vencido</span>';
+    }
+
+    html+='<tr style="border-bottom:1px solid var(--border-light)">';
+    html+='<td style="padding:8px 10px"><div style="font-weight:500;color:var(--text)">'+it.equipo+'</div>'+(it.modelo?'<div style="font-size:11px;color:var(--text-muted)">'+it.modelo+'</div>':'')+'</td>';
+    html+='<td style="padding:8px 10px;color:var(--text-muted)">'+it.marca+'</td>';
+    html+='<td style="padding:8px 10px;color:var(--text-muted)">'+it.proveedor+'</td>';
+    html+='<td style="padding:8px 10px;text-align:right;font-weight:600;color:var(--text)">'+scFormatMonto(it.precio)+'</td>';
+    html+='<td style="padding:8px 10px;text-align:center">'+estadoBadge+'</td>';
+    html+='<td style="padding:8px 10px;text-align:center;font-size:11px;color:var(--text-muted)">'+scFormatFecha(it.fechaCotizacion)+'</td>';
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  cont.innerHTML=html;
+}
+
+/* ========== 16. BUSCAR CATALOGO ========== */
+
+function scBuscarCatalogo(query){
+  if(!query){
+    scRenderCatalogo(scCatalogoCache);
+    return;
+  }
+  var q=query.toLowerCase();
+  var filtrado=scCatalogoCache.filter(function(it){
+    return (it.equipo+' '+it.modelo+' '+it.marca+' '+it.proveedor).toLowerCase().indexOf(q)!==-1;
+  });
+  scRenderCatalogo(filtrado);
+}
+
+/* ========== 17. SOLICITUDES DE PRECIOS ========== */
+
+function scCargarSolPrecios(){
+  var cont=document.getElementById('scSolPreciosLista');
+  if(!cont) return;
+  cont.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px">Cargando solicitudes de precio...</div>';
+
+  scPost({accion:'listarSolPrecios'}).then(function(data){
+    scSolPreciosCache=(data.items||data.value||[]).map(function(it){
+      var f=it.fields||it;
+      return {
+        id:it.id||it.key,
+        proveedor:f.proveedor||'',
+        correoProveedor:f.correo_proveedor||f.correoProveedor||'',
+        equipo:f.equipo||'',
+        modelo:f.modelo||'',
+        cantidad:parseFloat(f.cantidad||1),
+        estado:f.estado||'Pendiente',
+        fechaEnvio:f.fecha_envio||f.fechaEnvio||'',
+        fechaRespuesta:f.fecha_respuesta||f.fechaRespuesta||'',
+        precioRecibido:parseFloat(f.precio_recibido||f.precioRecibido||0),
+        recordatorios:parseInt(f.recordatorios_enviados||f.recordatoriosEnviados||0)
+      };
+    });
+    scRenderSolPrecios(scSolPreciosCache);
+  }).catch(function(){
+    cont.innerHTML='<div style="text-align:center;padding:30px;color:var(--red-text,#791F1F);font-size:13px">Error al cargar solicitudes de precio</div>';
+  });
+}
+
+function scRenderSolPrecios(items){
+  var cont=document.getElementById('scSolPreciosLista');
+  if(!cont) return;
+  if(!items.length){
+    cont.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px">No hay solicitudes de precio pendientes</div>';
+    return;
+  }
+
+  var html='';
+  items.forEach(function(it){
+    var diasEsperando=scDiasDesde(it.fechaEnvio);
+    var estadoBadge='';
+    if(it.estado==='Respondida'){
+      estadoBadge='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.vigente+'">Respondida</span>';
+    } else if(diasEsperando>7){
+      estadoBadge='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.sinPrecio+'">'+diasEsperando+' d\u00edas</span>';
+    } else {
+      estadoBadge='<span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;'+SC_PRECIO_BADGE.referencia+'">'+diasEsperando+' d\u00edas</span>';
+    }
+
+    html+='<div style="background:var(--white);border:1px solid var(--border-light);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px">';
+    html+='<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px">';
+    html+='<div><div style="font-size:13px;font-weight:600;color:var(--text)">'+it.equipo+(it.modelo?' — '+it.modelo:'')+'</div>';
+    html+='<div style="font-size:12px;color:var(--text-muted)">'+it.proveedor+(it.correoProveedor?' ('+it.correoProveedor+')':'')+'</div></div>';
+    html+=estadoBadge;
+    html+='</div>';
+    html+='<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:6px">';
+    html+='<span>Cant: '+it.cantidad+' \u00b7 Enviada: '+scFormatFecha(it.fechaEnvio)+' \u00b7 Recordatorios: '+it.recordatorios+'</span>';
+    html+='</div>';
+
+    if(it.estado!=='Respondida'){
+      html+='<div style="display:flex;align-items:center;gap:6px" id="scSolPrecioRow_'+it.id+'">';
+      html+='<input type="number" id="scSolPrecioInput_'+it.id+'" placeholder="Precio recibido" step="0.01" min="0" style="flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-family:inherit">';
+      html+='<button onclick="scIngresarPrecioSolicitud(\''+it.id+'\')" style="padding:6px 12px;background:var(--teal);color:white;border:none;border-radius:var(--radius-sm);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">Registrar precio</button>';
+      html+='</div>';
+    } else {
+      html+='<div style="font-size:12px;font-weight:600;color:var(--teal)">Precio recibido: '+scFormatMonto(it.precioRecibido)+' \u00b7 '+scFormatFecha(it.fechaRespuesta)+'</div>';
+    }
+
+    html+='</div>';
+  });
+  cont.innerHTML=html;
+}
+
+/* ========== 18. INGRESAR PRECIO SOLICITUD ========== */
+
+function scIngresarPrecioSolicitud(solId){
+  var input=document.getElementById('scSolPrecioInput_'+solId);
+  if(!input) return;
+  var precio=parseFloat(input.value);
+  if(!precio||precio<=0){
+    alert('Ingrese un precio v\u00e1lido.');
+    return;
+  }
+
+  var row=document.getElementById('scSolPrecioRow_'+solId);
+  if(row) row.innerHTML='<span style="font-size:11px;color:var(--text-muted)">Registrando...</span>';
+
+  scPost({
+    accion:'responderSolPrecio',
+    id:solId,
+    precio:precio,
+    registradoPor:session.nombre
+  }).then(function(){
+    for(var i=0;i<scSolPreciosCache.length;i++){
+      if(scSolPreciosCache[i].id==solId){
+        scSolPreciosCache[i].estado='Respondida';
+        scSolPreciosCache[i].precioRecibido=precio;
+        scSolPreciosCache[i].fechaRespuesta=new Date().toISOString();
+        break;
+      }
+    }
+    scRenderSolPrecios(scSolPreciosCache);
+  }).catch(function(){
+    alert('Error al registrar el precio.');
+    scRenderSolPrecios(scSolPreciosCache);
+  });
+}
+
+/* ========== 19. SCROLL CHAT ========== */
+
+function scScrollChatAbajo(){
+  var c=document.getElementById('scChatMessages');
+  if(c) setTimeout(function(){c.scrollTop=c.scrollHeight;},50);
+}
+
+/* ========== VOLVER A LISTA ========== */
+
+function scVolverALista(){
+  scSolicitudActual=null;
+  scChatHistory=[];
+  scItemsActuales=[];
+  showOnly('screenCotizaciones');
+  scCargarSolicitudes();
+}
+
+/* ========== 20. FILTROS CATALOGO ========== */
+
+function scFiltrarCatalogo(){
+  var q=(document.getElementById('scCatalogoBuscar')||{}).value||'';
+  scBuscarCatalogo(q);
+}
+
+function scCatalogoFiltroEstado(btn,estado){
+  document.querySelectorAll('#scVistaCatalogo .solp-filter-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  if(!estado||estado==='todos'){
+    scRenderCatalogo(scCatalogoCache);
+    return;
+  }
+  var filtrado=scCatalogoCache.filter(function(it){
+    var dias=scDiasDesde(it.fechaCotizacion);
+    var diasRestantes=30-dias;
+    if(estado==='vigente') return diasRestantes>15;
+    if(estado==='por_vencer') return diasRestantes>0&&diasRestantes<=15;
+    if(estado==='vencido') return diasRestantes<=0;
+    return true;
+  });
+  scRenderCatalogo(filtrado);
+}
+
+/* ========== 21. FILTROS SOL PRECIOS ========== */
+
+function scFiltrarSolPrecios(){
+  var q=(document.getElementById('scSolPreciosBuscar')||{}).value||'';
+  if(!q){
+    scRenderSolPrecios(scSolPreciosCache);
+    return;
+  }
+  var ql=q.toLowerCase();
+  var filtrado=scSolPreciosCache.filter(function(it){
+    return (it.proveedor+' '+it.equipo+' '+it.modelo).toLowerCase().indexOf(ql)!==-1;
+  });
+  scRenderSolPrecios(filtrado);
+}
+
+function scSolPreciosFiltro(btn,estado){
+  document.querySelectorAll('#scVistaSolPrecios .solp-filter-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  if(!estado||estado==='todas'){
+    scRenderSolPrecios(scSolPreciosCache);
+    return;
+  }
+  var filtrado=scSolPreciosCache.filter(function(it){
+    if(estado==='Pendiente') return it.estado!=='Respondida';
+    if(estado==='Recibida') return it.estado==='Respondida';
+    return true;
+  });
+  scRenderSolPrecios(filtrado);
+}
+
+/* ========== 22. TOGGLE ITEMS PANEL ========== */
+
+function scToggleItems(){
+  var panel=document.getElementById('scItemsPanel');
+  var icon=document.getElementById('scItemsToggleIcon');
+  if(!panel) return;
+  if(panel.style.display==='none'){
+    panel.style.display='';
+    if(icon) icon.innerHTML='&#9660;';
+  } else {
+    panel.style.display='none';
+    if(icon) icon.innerHTML='&#9654;';
+  }
+}
+
+/* ========== 23. RECALCULAR TOTAL ========== */
+
+function scRecalcularTotal(){
+  scRenderItems();
+}
+
+/* ========== 24. ADJUNTAR ARCHIVO (placeholder) ========== */
+
+function scAdjuntarArchivo(){
+  alert('Funcionalidad de adjuntar archivos pr\u00f3ximamente disponible.');
+}
+
+/* ========== 25. MODAL PRECIO ========== */
+
+function scCerrarPrecioModal(){
+  var m=document.getElementById('scPrecioModal');
+  if(m) m.style.display='none';
+}
+
+function scAbrirPrecioModal(itemIndex){
+  var it=scItemsActuales[itemIndex];
+  if(!it) return;
+  document.getElementById('scPrecioItemId').value=itemIndex;
+  document.getElementById('scPrecioEquipo').value=it.descripcion;
+  document.getElementById('scPrecioPrecio').value=it.precioReferencia||'';
+  document.getElementById('scPrecioNotas').value='';
+  var m=document.getElementById('scPrecioModal');
+  if(m) m.style.display='flex';
+}
+
+function scGuardarPrecio(){
+  var idx=parseInt(document.getElementById('scPrecioItemId').value);
+  var precio=parseFloat(document.getElementById('scPrecioPrecio').value);
+  if(!precio||precio<=0){alert('Ingrese un precio v\u00e1lido.');return;}
+  scCerrarPrecioModal();
+  scRegistrarPrecio(idx);
+  var input=document.getElementById('scPrecioInput_'+idx);
+  if(input) input.value=precio;
+}
+
 </script>
 
 
