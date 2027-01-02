@@ -4376,6 +4376,32 @@ function renderModuloOTs(){
           </select>
         </div>
       </div>
+      <div class="solp-form-row">
+        <div class="solp-form-group">
+          <label class="solp-form-label">Zona del trabajo</label>
+          <select class="solp-form-select" id="scFormZona">
+            <option value="Ciudad">En la ciudad (Panam&aacute;)</option>
+            <option value="Periferia">Periferia / Cercan&iacute;as</option>
+            <option value="Interior">Interior del pa&iacute;s</option>
+            <option value="Otro">Otra ubicaci&oacute;n</option>
+          </select>
+        </div>
+        <div class="solp-form-group">
+          <label class="solp-form-label">Distancia estimada (km)</label>
+          <input type="number" class="solp-form-input" id="scFormDistancia" placeholder="Ej: 120" min="0">
+          <span class="solp-form-hint">El agente calcular&aacute; vi&aacute;ticos, hospedaje y transporte seg&uacute;n la distancia.</span>
+        </div>
+      </div>
+      <div class="solp-form-row">
+        <div class="solp-form-group">
+          <label class="solp-form-label">T&eacute;cnicos requeridos</label>
+          <input type="number" class="solp-form-input" id="scFormTecnicos" placeholder="Ej: 2" min="1" value="1">
+        </div>
+        <div class="solp-form-group">
+          <label class="solp-form-label">D&iacute;as estimados en sitio</label>
+          <input type="number" class="solp-form-input" id="scFormDias" placeholder="Ej: 3" min="1">
+        </div>
+      </div>
     </div>
 
     <!-- B. Descripción del trabajo -->
@@ -4427,6 +4453,7 @@ function renderModuloOTs(){
     <span><strong>Cliente:</strong> <span id="scDetCliente">-</span></span>
     <span><strong>Ubicaci&oacute;n:</strong> <span id="scDetUbicacion">-</span></span>
     <span><strong>Tipo:</strong> <span id="scDetTipo">-</span></span>
+    <span id="scDetZonaWrap" style="display:none"><strong>Zona:</strong> <span id="scDetZona">-</span></span>
     <span><strong>Creada:</strong> <span id="scDetFecha">-</span></span>
     <span id="scDetEstadoBadge" style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:#fef3c7;color:#92400e">Nueva</span>
   </div>
@@ -4763,6 +4790,10 @@ function scAbrirNueva(){
   var fo=document.getElementById('scFormOT');if(fo)fo.innerHTML='<option value="">Sin OT asociada</option>';
   var fpl=document.getElementById('scFormPipeline');if(fpl)fpl.value='';
   var fc=document.getElementById('scFormCliente');if(fc)fc.value='';
+  var fz=document.getElementById('scFormZona');if(fz)fz.value='Ciudad';
+  var fdi=document.getElementById('scFormDistancia');if(fdi)fdi.value='';
+  var fte=document.getElementById('scFormTecnicos');if(fte)fte.value='1';
+  var fda=document.getElementById('scFormDias');if(fda)fda.value='';
 
   if(scClientesCache.length){
     showOnly('screenFormCot');
@@ -4807,6 +4838,10 @@ function scCrearSolicitud(){
     prioridad:(document.getElementById('scFormPrioridad')||{}).value||'Normal',
     otRef:(document.getElementById('scFormOT')||{}).value||'',
     pipeline:(document.getElementById('scFormPipeline')||{}).value||'',
+    zona:(document.getElementById('scFormZona')||{}).value||'Ciudad',
+    distanciaKm:parseFloat((document.getElementById('scFormDistancia')||{}).value)||0,
+    tecnicosRequeridos:parseInt((document.getElementById('scFormTecnicos')||{}).value)||1,
+    diasEstimados:parseInt((document.getElementById('scFormDias')||{}).value)||0,
     creadoPor:session.nombre
   };
 
@@ -4848,7 +4883,11 @@ function scVerDetalle(id){
       descripcion:sol.descripcion||'',
       estado:sol.estado||'Nueva',
       fechaCreacion:sol.fechaCreacion||sol.fecha_creacion||'',
-      margen:parseFloat(sol.margen||scMargenGlobal)
+      margen:parseFloat(sol.margen||scMargenGlobal),
+      zona:sol.zona||'Ciudad',
+      distanciaKm:parseFloat(sol.distanciaKm||sol.distancia_km||0),
+      tecnicosRequeridos:parseInt(sol.tecnicosRequeridos||sol.tecnicos_requeridos||0),
+      diasEstimados:parseInt(sol.diasEstimados||sol.dias_estimados||0)
     };
 
     var hdr=document.getElementById('scDetTitulo');
@@ -4862,6 +4901,10 @@ function scVerDetalle(id){
     var du=document.getElementById('scDetUbicacion');if(du)du.textContent=scSolicitudActual.ubicacion||'—';
     var dt=document.getElementById('scDetTipo');if(dt)dt.textContent=scSolicitudActual.tipoTrabajo||'—';
     var df=document.getElementById('scDetFecha');if(df)df.textContent=scFormatFecha(scSolicitudActual.fechaCreacion);
+    if(scSolicitudActual.zona&&scSolicitudActual.zona!=='Ciudad'){
+      var dzw=document.getElementById('scDetZonaWrap');if(dzw)dzw.style.display='';
+      var dz=document.getElementById('scDetZona');if(dz)dz.textContent=scSolicitudActual.zona+(scSolicitudActual.distanciaKm?' (~'+scSolicitudActual.distanciaKm+' km)':'');
+    }
 
     var margenInput=document.getElementById('scResMargen');
     if(margenInput) margenInput.value=scSolicitudActual.margen||scMargenGlobal;
@@ -4897,9 +4940,12 @@ function scVerDetalle(id){
         rol:'agent',
         texto:'Bienvenido. He revisado la descripci\u00f3n del trabajo:\n\n**\"'+scSolicitudActual.descripcion+'\"**\n\n'+
               'Ubicaci\u00f3n: '+(scSolicitudActual.ubicacion||'No especificada')+'\n'+
-              'Tipo de trabajo: '+(scSolicitudActual.tipoTrabajo||'No especificado')+'\n\n'+
+              'Tipo de trabajo: '+(scSolicitudActual.tipoTrabajo||'No especificado')+'\n'+
+              (scSolicitudActual.zona&&scSolicitudActual.zona!=='Ciudad'?'Zona: '+scSolicitudActual.zona+(scSolicitudActual.distanciaKm?' (~'+scSolicitudActual.distanciaKm+' km)':'')+'\n':'')+
+              (scSolicitudActual.tecnicosRequeridos>0?'T\u00e9cnicos: '+scSolicitudActual.tecnicosRequeridos+(scSolicitudActual.diasEstimados?' \u00b7 D\u00edas estimados: '+scSolicitudActual.diasEstimados:'')+'\n':'')+'\n'+
               'Voy a hacerte algunas preguntas para desglosar todos los materiales, equipos, herramientas y servicios necesarios para esta cotizaci\u00f3n. '+
               'Mi objetivo es no dejar nada fuera: desde los equipos principales hasta cada tornillo, taco, arandela y broca que se necesite.\n\n'+
+              'Tambi\u00e9n evaluar\u00e9 los costos log\u00edsticos seg\u00fan la distancia: **vi\u00e1ticos**, **hospedaje**, **transporte de personal** y cualquier costo adicional por trabajos fuera de la ciudad.\n\n'+
               'Comencemos. \u00bfCu\u00e1les son los equipos o sistemas principales que se van a instalar/reparar/mantener en este trabajo?'
       });
     }
