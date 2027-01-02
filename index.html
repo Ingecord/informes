@@ -4616,7 +4616,14 @@ function scPost(body){
   body.usuario=session.nombre||'';
   body.rol=session.rol||'';
   body.timestamp=new Date().toISOString();
-  return fetch(WEBHOOK_SOLCOT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});
+  return fetch(WEBHOOK_SOLCOT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){
+    return r.text().then(function(txt){
+      try{return JSON.parse(txt);}catch(e){
+        if(txt) return {mensaje:txt};
+        throw e;
+      }
+    });
+  });
 }
 
 function scFormatMonto(n){
