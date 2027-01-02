@@ -4508,22 +4508,24 @@ function renderModuloOTs(){
           <div style="background:var(--surface);border-radius:var(--radius);padding:14px">
             <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px">Resumen de cotizaci&oacute;n</div>
             <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light)">
-              <span style="font-size:13px;color:var(--text-muted)">Subtotal</span>
+              <span style="font-size:13px;color:var(--text-muted)">Costo total</span>
               <span style="font-size:13px;font-weight:600;color:var(--text)" id="scResSubtotal">$0.00</span>
             </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light)">
+              <span style="font-size:13px;color:var(--text-muted)">Utilidad</span>
+              <span style="font-size:13px;font-weight:600;color:#166534" id="scResUtilidad">$0.00</span>
+            </div>
             <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light);align-items:center">
-              <span style="font-size:13px;color:var(--text-muted)">Margen</span>
-              <div style="display:flex;align-items:center;gap:6px">
-                <input type="number" id="scResMargen" value="25" min="0" max="100" style="width:50px;padding:4px 6px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-family:inherit;text-align:right" onchange="scRecalcularTotal()">
-                <span style="font-size:12px;color:var(--text-muted)">%</span>
-              </div>
+              <span style="font-size:13px;color:var(--text-muted)">Margen prom. ponderado</span>
+              <span style="font-size:13px;font-weight:700;color:#166534" id="scResMargenProm">0%</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;margin-top:4px">
-              <span style="font-size:14px;font-weight:700;color:var(--text)">Total</span>
+              <span style="font-size:14px;font-weight:700;color:var(--text)">Precio de venta</span>
               <span style="font-size:14px;font-weight:700;color:var(--teal)" id="scResTotal">$0.00</span>
             </div>
+            <input type="hidden" id="scResMargen" value="25">
             <button id="scBtnFinalizar" onclick="scFinalizarCotizacion()" style="width:100%;margin-top:10px;padding:12px;background:var(--teal);color:white;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:none">
-              &#10004; Finalizar cotizaci&oacute;n
+              &#10004; Finalizar y enviar resumen por correo
             </button>
           </div>
         </div>
@@ -4615,7 +4617,14 @@ function scPost(body){
   body.usuario=session.nombre||'';
   body.rol=session.rol||'';
   body.timestamp=new Date().toISOString();
-  return fetch(WEBHOOK_SOLCOT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});
+  return fetch(WEBHOOK_SOLCOT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){
+    return r.text().then(function(txt){
+      try{return JSON.parse(txt);}catch(e){
+        if(txt) return {mensaje:txt};
+        throw e;
+      }
+    });
+  });
 }
 
 function scFormatMonto(n){
@@ -5068,7 +5077,8 @@ function scEnviarMensaje(){
           diasVigencia:parseInt(it.diasVigencia||it.dias_vigencia||999),
           precioReferencia:parseFloat(it.precioReferencia||it.precio_referencia||0),
           proveedor:it.proveedor||'',
-          catalogoId:it.catalogoId||it.catalogo_id||''
+          catalogoId:it.catalogoId||it.catalogo_id||'',
+          margenPct:it.margenPct!=null?parseFloat(it.margenPct):null
         };
       });
       scRenderItems();
@@ -5198,6 +5208,8 @@ function scRenderItems(){
 
   var html='';
   var subtotal=0;
+  var totalVenta=0;
+  var totalUtilidad=0;
   scItemsActuales.forEach(function(it,idx){
     var precioStatus='';
     var precioDisplay='';
@@ -5223,6 +5235,11 @@ function scRenderItems(){
     var lineTotal=(it.precioUnitario>0)?(it.precioUnitario*it.cantidad):0;
     subtotal+=lineTotal;
 
+    var itemMargen=it.margenPct!=null?it.margenPct:scMargenGlobal;
+    var lineVenta=(it.precioUnitario>0&&itemMargen<100)?(lineTotal/(1-itemMargen/100)):lineTotal;
+    totalVenta+=lineVenta;
+    totalUtilidad+=(lineVenta-lineTotal);
+
     html+='<div style="padding:10px 0;border-bottom:1px solid var(--border-light)">';
     html+='<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px">';
     html+='<div style="flex:1;font-size:12px;color:var(--text);font-weight:500">'+it.descripcion+'</div>';
@@ -5232,6 +5249,17 @@ function scRenderItems(){
     html+='<span>'+it.cantidad+' '+it.unidad+(it.proveedor?' \u00b7 '+it.proveedor:'')+'</span>';
     html+='<span style="font-weight:600;color:var(--text)">'+precioDisplay+'</span>';
     html+='</div>';
+
+    if(!needsInput&&it.precioUnitario>0){
+      html+='<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px">';
+      html+='<span style="color:var(--text-muted)">% Utilidad:</span>';
+      html+='<input type="number" id="scMargenInput_'+idx+'" value="'+itemMargen+'" min="0" max="99" step="1" style="width:48px;padding:3px 5px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:11px;font-family:inherit;text-align:right" onchange="scActualizarMargenItem('+idx+',this.value)">';
+      html+='<span style="color:var(--text-muted)">%</span>';
+      if(lineTotal>0){
+        html+='<span style="margin-left:auto;color:#166534;font-weight:600">Venta: '+scFormatMonto(lineVenta)+'</span>';
+      }
+      html+='</div>';
+    }
 
     if(needsInput){
       html+='<div style="display:flex;align-items:center;gap:6px;margin-top:6px" id="scPrecioRow_'+idx+'">';
@@ -5245,14 +5273,17 @@ function scRenderItems(){
 
   cont.innerHTML=html;
 
-  var margen=parseFloat((document.getElementById('scResMargen')||{}).value)||scMargenGlobal;
-  var margenMonto=subtotal*(margen/100);
-  var total=subtotal+margenMonto;
+  var margenPromPonderado=(totalVenta>0)?((totalUtilidad/totalVenta)*100):0;
 
   var sumEl=document.getElementById('scResumenCotizacion');
   if(sumEl) sumEl.style.display='';
   var subEl=document.getElementById('scResSubtotal');if(subEl)subEl.textContent=scFormatMonto(subtotal);
-  var totEl=document.getElementById('scResTotal');if(totEl)totEl.textContent=scFormatMonto(total);
+  var utilEl=document.getElementById('scResUtilidad');if(utilEl)utilEl.textContent=scFormatMonto(totalUtilidad);
+  var margenPromEl=document.getElementById('scResMargenProm');if(margenPromEl)margenPromEl.textContent=margenPromPonderado.toFixed(1)+'%';
+  var totEl=document.getElementById('scResTotal');if(totEl)totEl.textContent=scFormatMonto(totalVenta);
+
+  var margenInput=document.getElementById('scResMargen');
+  if(margenInput) margenInput.value=margenPromPonderado.toFixed(1);
 
   var finBtn=document.getElementById('scBtnFinalizar');
   if(finBtn){
@@ -5307,19 +5338,55 @@ function scFinalizarCotizacion(){
     return;
   }
 
-  var margen=parseFloat(document.getElementById('scResMargen').value)||scMargenGlobal;
+  var costoTotal=0;
+  var ventaTotal=0;
+  var itemsConMargen=scItemsActuales.map(function(it){
+    var lineCosto=it.precioUnitario*it.cantidad;
+    var pct=it.margenPct!=null?it.margenPct:scMargenGlobal;
+    var lineVenta=(pct<100)?(lineCosto/(1-pct/100)):lineCosto;
+    costoTotal+=lineCosto;
+    ventaTotal+=lineVenta;
+    return {
+      descripcion:it.descripcion,
+      cantidad:it.cantidad,
+      unidad:it.unidad,
+      precioUnitario:it.precioUnitario,
+      costoLinea:Math.round(lineCosto*100)/100,
+      margenPct:pct,
+      precioVenta:Math.round(lineVenta*100)/100,
+      proveedor:it.proveedor||''
+    };
+  });
+  var utilidadTotal=ventaTotal-costoTotal;
+  var margenPromedio=(ventaTotal>0)?((utilidadTotal/ventaTotal)*100):0;
 
   var btn=document.getElementById('scBtnFinalizar');
   if(btn){btn.disabled=true;btn.textContent='Finalizando...';}
 
+  var historialArr=scChatHistory.map(function(m){
+    return (m.rol==='user'?'Usuario':'Agente')+': '+m.texto;
+  }).join('\n\n');
+
   scPost({
-    accion:'finalizarCotizacion',
+    accion:'finalizarSolicitud',
     solicitudId:scSolicitudActual.id,
-    items:scItemsActuales,
-    margen:margen,
+    items:itemsConMargen,
+    costoTotal:Math.round(costoTotal*100)/100,
+    ventaTotal:Math.round(ventaTotal*100)/100,
+    utilidadTotal:Math.round(utilidadTotal*100)/100,
+    margenPromedio:Math.round(margenPromedio*10)/10,
+    cliente:scSolicitudActual.cliente||'',
+    descripcion:scSolicitudActual.descripcion||'',
+    ubicacion:scSolicitudActual.ubicacion||'',
+    tipoTrabajo:scSolicitudActual.tipoTrabajo||'',
+    zona:scSolicitudActual.zona||'',
+    distanciaKm:scSolicitudActual.distanciaKm||0,
+    tecnicosRequeridos:scSolicitudActual.tecnicosRequeridos||0,
+    diasEstimados:scSolicitudActual.diasEstimados||0,
+    historialTexto:historialArr,
     finalizadoPor:session.nombre
   }).then(function(resp){
-    if(btn){btn.textContent='Finalizar cotizaci\u00f3n';btn.disabled=false;}
+    if(btn){btn.textContent='Finalizar y enviar resumen por correo';btn.disabled=false;}
     scSolicitudActual.estado='Completada';
     var badgeEl=document.getElementById('scDetEstadoBadge');
     if(badgeEl){
@@ -5329,18 +5396,17 @@ function scFinalizarCotizacion(){
     var chatInputArea=document.getElementById('scChatInputDiv');
     if(chatInputArea) chatInputArea.style.display='none';
 
-    if(resp.numeroCotizacion){
-      scAgregarBurbuja('agent','Cotizaci\u00f3n **'+resp.numeroCotizacion+'** generada exitosamente.\n\n'+
-        'Se han registrado '+scItemsActuales.length+' precios en el Cat\u00e1logo de Precios HVAC (vigentes por 30 d\u00edas).\n\n'+
-        'Monto total: **'+scFormatMonto(resp.montoTotal||0)+'** (margen '+margen+'%)');
-    } else {
-      scAgregarBurbuja('agent','Cotizaci\u00f3n finalizada. Los precios han sido archivados en el Cat\u00e1logo de Precios.');
-    }
+    scAgregarBurbuja('agent','Cotizacion finalizada.\n\n'+
+      '- Costo total: **'+scFormatMonto(costoTotal)+'**\n'+
+      '- Utilidad: **'+scFormatMonto(utilidadTotal)+'**\n'+
+      '- Margen promedio ponderado: **'+margenPromedio.toFixed(1)+'%**\n'+
+      '- Precio de venta: **'+scFormatMonto(ventaTotal)+'**\n\n'+
+      'Se ha enviado un resumen por correo al Coordinador de Operaciones con copia a Gerencia General.');
     scScrollChatAbajo();
     scRenderItems();
   }).catch(function(){
-    if(btn){btn.textContent='Finalizar cotizaci\u00f3n';btn.disabled=false;}
-    alert('Error al finalizar la cotizaci\u00f3n.');
+    if(btn){btn.textContent='Finalizar y enviar resumen por correo';btn.disabled=false;}
+    alert('Error al finalizar la cotizacion.');
   });
 }
 
@@ -5629,6 +5695,14 @@ function scToggleItems(){
 /* ========== 23. RECALCULAR TOTAL ========== */
 
 function scRecalcularTotal(){
+  scRenderItems();
+}
+
+function scActualizarMargenItem(idx,val){
+  var pct=parseFloat(val);
+  if(isNaN(pct)||pct<0) pct=0;
+  if(pct>=100) pct=99;
+  scItemsActuales[idx].margenPct=pct;
   scRenderItems();
 }
 
