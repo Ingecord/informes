@@ -4807,6 +4807,8 @@ function scAbrirNueva(){
   var fdi=document.getElementById('scFormDistancia');if(fdi)fdi.value='';
   var fte=document.getElementById('scFormTecnicos');if(fte)fte.value='1';
   var fda=document.getElementById('scFormDias');if(fda)fda.value='';
+  var btnCrear=document.getElementById('scBtnCrearSolicitud');
+  if(btnCrear){btnCrear.disabled=false;btnCrear.innerHTML='<span style="font-size:18px">&#129302;</span> Crear solicitud e iniciar conversaci\u00f3n';}
 
   if(scClientesCache.length){
     showOnly('screenFormCot');
@@ -4972,8 +4974,8 @@ function scVerDetalle(id,datosFormulario){
     if(margenInput) margenInput.value=scSolicitudActual.margen||scMargenGlobal;
 
     return Promise.all([
-      scPost({accion:'chatHistorial',solicitudId:scSolicitudActual.id}),
-      scPost({accion:'itemsSolicitud',solicitudId:scSolicitudActual.id})
+      scPost({accion:'chatHistorial',solicitudId:scSolicitudActual.id}).catch(function(){return {mensajes:[]};}),
+      scPost({accion:'itemsSolicitud',solicitudId:scSolicitudActual.id}).catch(function(){return {items:[]};})
     ]);
   }).then(function(results){
     var chatData=results[0];
